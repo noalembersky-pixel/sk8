@@ -90,6 +90,28 @@ const LIVE = { ios: true, android: true };
   else if (isIos && LIVE.ios) nav.prepend(ios);             // iPhones: App Store first; computers keep both side by side
   window.sk8Device = isIos ? 'ios' : isAndroid ? 'android' : 'other';
 })();
+/* CAMPAIGN PASSTHROUGH (added 2 Dec 2026 for the Meta ads test): when this page is opened from a tagged link
+   (?utm_source=meta&utm_campaign=...&utm_content=...), the store buttons carry the tag on, so the stores can count installs per campaign.
+   Google Play: shows up in Play Console (acquisition / UTM campaigns). App Store: needs Apple's provider token,
+   copied once from App Store Connect > Analytics > Acquisition > Campaigns > "Generate campaign link" (the number after pt=). Until it is filled in, iPhone links stay plain. */
+const APPLE_PT = '';
+(function () {
+  try {
+    const q = new URLSearchParams(location.search);
+    const src = q.get('utm_source');
+    if (!src) return;
+    const camp = q.get('utm_campaign') || '', med = q.get('utm_medium') || '', cont = q.get('utm_content') || '';
+    const android = document.getElementById('storeAndroid'), ios = document.getElementById('storeIos');
+    if (android) {
+      const ref = 'utm_source=' + src + (med ? '&utm_medium=' + med : '') + (camp ? '&utm_campaign=' + camp : '') + (cont ? '&utm_content=' + cont : '');
+      android.href += '&referrer=' + encodeURIComponent(ref);
+    }
+    if (ios && APPLE_PT) {
+      const ct = [camp, cont].filter(Boolean).join('_').slice(0, 40) || src;
+      ios.href += (ios.href.indexOf('?') > -1 ? '&' : '?') + 'pt=' + APPLE_PT + '&ct=' + encodeURIComponent(ct) + '&mt=8';
+    }
+  } catch (e) {}
+})();
 </script>
 <script>
 /* ---- analytics (PostHog, cookieless, no autocapture, no recordings) — same project and key as the game ---- */
@@ -101,7 +123,7 @@ if (PH_KEY) {
   posthog.register({ app: 'sk8', page: 'get', platform: 'web', device: window.sk8Device });
   window.track = (ev, props, opts) => { try { posthog.capture(ev, props, opts); } catch (e) {} };
 }
-document.querySelectorAll('.store').forEach(a => a.addEventListener('click', () => track('store_click', { store: a.id === 'storeIos' ? 'app_store' : 'google_play' }, { transport: 'sendBeacon' })));
+document.querySelectorAll('.store').forEach(a => a.addEventListener('click', () => track('store_click', { store: a.id === 'storeIos' ? 'app_store' : 'google_play', utm_source: new URLSearchParams(location.search).get('utm_source') || undefined, utm_campaign: new URLSearchParams(location.search).get('utm_campaign') || undefined, utm_content: new URLSearchParams(location.search).get('utm_content') || undefined }, { transport: 'sendBeacon' })));
 </script>
 </body>
 </html>
