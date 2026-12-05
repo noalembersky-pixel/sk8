@@ -119,11 +119,39 @@ const PH_KEY = 'phc_qo4wiAUHZxUNwLi2nGGmHVEUX4cZxUcMNEMy5vxG6jBW';
 window.track = function(){};
 if (PH_KEY) {
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group identify setPersonProperties alias".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-  posthog.init(PH_KEY, { api_host: 'https://us.i.posthog.com', persistence: 'memory', capture_pageview: true, autocapture: false, disable_session_recording: true });
+  posthog.init(PH_KEY, { api_host: 'https://us.i.posthog.com', persistence: 'memory', request_batching: false, capture_pageview: true, autocapture: false, disable_session_recording: true });
   posthog.register({ app: 'sk8', page: 'get', platform: 'web', device: window.sk8Device });
   window.track = (ev, props, opts) => { try { posthog.capture(ev, props, opts); } catch (e) {} };
 }
 document.querySelectorAll('.store').forEach(a => a.addEventListener('click', () => track('store_click', { store: a.id === 'storeIos' ? 'app_store' : 'google_play', utm_source: new URLSearchParams(location.search).get('utm_source') || undefined, utm_campaign: new URLSearchParams(location.search).get('utm_campaign') || undefined, utm_content: new URLSearchParams(location.search).get('utm_content') || undefined }, { transport: 'sendBeacon' })));
+</script>
+<script>
+/* AUTO-FORWARD (added 5 Dec 2026, Meta ads test): on a phone, once the visit is counted, this page sends the visitor straight on
+   to their own store (Android: Google Play, iPhone: App Store), carrying the campaign tag. The buttons stay as a fallback
+   (in-app browsers sometimes block the jump, and Back returns here without forwarding again). Computers see the page as before.
+   Add ?stay=1 to the address to see the page on a phone without being forwarded. store_click events sent by this carry auto: true. */
+(function () {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('stay')) return;
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/.test(ua);
+    const link = isAndroid ? document.getElementById('storeAndroid') : isIos ? document.getElementById('storeIos') : null;
+    if (!link) return;
+    try { if (sessionStorage.getItem('om_fwd')) return; sessionStorage.setItem('om_fwd', '1'); } catch (e) {}
+    let done = false;
+    document.querySelectorAll('.store').forEach(a => a.addEventListener('click', () => { done = true; }));
+    const go = () => {
+      if (done) return; done = true;
+      try { posthog.capture('store_click', { store: link.id === 'storeIos' ? 'app_store' : 'google_play', auto: true, utm_source: q.get('utm_source') || undefined, utm_campaign: q.get('utm_campaign') || undefined, utm_content: q.get('utm_content') || undefined }, { transport: 'sendBeacon' }); } catch (e) {}
+      setTimeout(() => location.replace(link.href), 300);
+    };
+    const start = Date.now();
+    const wait = () => { if ((window.posthog && window.posthog.__loaded) || Date.now() - start > 3000) setTimeout(go, 1200); else setTimeout(wait, 100); };
+    if (document.readyState === 'complete') wait(); else window.addEventListener('load', wait);
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
