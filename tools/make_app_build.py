@@ -13,12 +13,14 @@ import hashlib, os, re, sys
 
 WEB_LINE = "const SK8_BUILD = { platform: 'web', version: '' };"
 
-# iOS only: the game shows its start card and uses the system share sheet when window.SK8Native exists
+# iOS only: the game shows its start card, uses the system share sheet and (1.9+) the App Store rating pop-up when window.SK8Native exists
 # (the Android wrapper injects it natively). In the Capacitor iOS app we define it here: share goes through
 # the Capacitor bridge to the Share plugin, with the Web Share API as a fallback. Must run before the game script.
 IOS_SHIM = (" window.SK8Native = { share: function (s) { try { if (window.Capacitor && Capacitor.nativePromise) "
             "{ Capacitor.nativePromise('Share', 'share', { text: s }).catch(function () {}); } "
-            "else if (navigator.share) { navigator.share({ text: s }).catch(function () {}); } } catch (e) {} } };"
+            "else if (navigator.share) { navigator.share({ text: s }).catch(function () {}); } } catch (e) {} }, "
+            "review: function () { try { if (window.Capacitor && Capacitor.nativePromise) "
+            "{ Capacitor.nativePromise('InAppReview', 'requestReview', {}).catch(function () {}); } } catch (e) {} } };"
             " try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}")   # iPhone silent switch: WebKit audio session, iOS 16.4+ (build 1.6 (5) fix)
 
 def main():

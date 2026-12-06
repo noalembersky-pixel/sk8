@@ -3130,6 +3130,17 @@ function togglePause() {
 const B3_KEY = 'sk8-best-l3';
 const getBest3 = () => { try { return +localStorage.getItem(B3_KEY) || 0; } catch (e) { return 0; } };
 let nextScreen = 'how4';
+// Store rating prompt (build 1.9): once per install, after a Street win, when the player taps NEXT on the win card.
+// Uses only the stores' own pop-up via window.SK8Native.review (Android bridge / iOS shim); no question before it,
+// as Google Play and Apple require. The store decides whether it actually appears. Never during a run.
+let reviewPending = false;
+function maybeAskReview() {
+  if (!reviewPending) return; reviewPending = false;
+  if (!window.SK8Native || !SK8Native.review) return;   // web build: no store to rate in
+  try { if (localStorage.getItem('sk8-review-asked')) return; localStorage.setItem('sk8-review-asked', '1'); } catch (e) { return; }
+  track('review_prompt', { level: 1, world: 1 });
+  setTimeout(() => { try { SK8Native.review(); } catch (e) {} }, 700);
+}
 function showWin() {
   mode = 'win'; quietLoops();
   const L3 = level === 3;
@@ -3146,7 +3157,7 @@ function showWin() {
   [['wTime', 'TIME'], ['wStomps', 'STOMPS'], ['wHurdles', 'HURDLES'], ['wTrick', 'BEST TRICK']].forEach(([i, l]) => { $(i).previousElementSibling.textContent = l; });
   $('btnNext').textContent = 'LEVEL 2 ▶'; $('btnNext').disabled = false; $('btnNext').className = 'cta'; nextScreen = 'how4';   // level 2 is now Downtown (the vert level is archived)
   try { localStorage.setItem('sk8-l2', '1'); } catch (e) {}
-  if (!L3) l2Reset();   // beating level 1 gives level 2 back, with fresh tries
+  if (!L3) { l2Reset(); reviewPending = true; }   // beating level 1 gives level 2 back, with fresh tries; and arms the one-time rating prompt
   track('level_win', { level: L3 ? 3 : 1, world: L3 ? 3 : 1, score, seconds: sec, stomps: stats.kids, best_trick: stats.best || '' });
   if (L3) { $('wTitle').innerHTML = 'HELL<br>ESCAPED!'; $('btnNext').textContent = 'MENU'; $('btnNext').className = 'cta ghost'; nextScreen = 'title'; $('wStomps').previousElementSibling.textContent = 'KABOOMS'; $('wHurdles').previousElementSibling.textContent = 'DODGES'; }
   show('win');
@@ -3180,6 +3191,7 @@ $('btnLevel2').addEventListener('click', () => { initAudio(); show('how2'); });
 $('btnNext').addEventListener('click', () => {
   if (WIN.src) { try { WIN.src.stop(); } catch (e) {} WIN.src = null; }
   if (nextScreen === 'title') { level = 1; newGame(); mode = 'title'; show('title'); } else { if (nextScreen === 'how3') { newGame(3); mode = 'win'; setTimeout(prepCut, 50); } else if (nextScreen === 'how4') { newGame(4); mode = 'win'; } show(nextScreen); }
+  maybeAskReview();
 });
 $('btnGo3').addEventListener('click', () => playCut());
 $('btnGo4').addEventListener('click', () => startGame(4));
