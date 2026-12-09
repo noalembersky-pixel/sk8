@@ -290,6 +290,12 @@ h1 span { color: var(--pink); }
 .links { font-size: 12px; letter-spacing: 0.08em; display: flex; gap: 16px; }
 .links a, .links button { color: var(--mint); background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; text-decoration: none; border-bottom: 1px solid currentColor; }
 #credits .how { grid-template-columns: auto 1fr; }
+/* 2.0: next goal on the end cards, My Bests card */
+.goalline { font: 800 12px/1.3 var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--sun); text-align: center; max-width: 30ch; }
+.goalline:empty { display: none; }
+#bests .how { grid-template-columns: auto 1fr auto; align-items: center; column-gap: 14px; }
+#bests .how b { white-space: nowrap; } #bests .how em { font-style: normal; font-weight: 900; text-align: right; white-space: nowrap; }
+#bests .how .lk { opacity: 0.55; } #bests .how .soon { opacity: 0.45; font-style: italic; }
 #credits .how a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 #over .row .cta, #win .row .cta { font-size: 17px; padding: 10px 18px; } #over .row .ghost, #win .row .ghost { font-size: 14px; padding: 10px 14px; }
 /* win card: two equal, solid buttons side by side */
@@ -298,6 +304,7 @@ h1 span { color: var(--pink); }
 #win #btnNext.ghost { background: var(--paper); color: var(--ink); border-color: var(--ink); box-shadow: 0 6px 0 var(--ink); font-size: 17px; }
 #win #btnNext.ghost:active { box-shadow: 0 1px 0 var(--ink); }
 @media (max-height: 400px) { #win .row .cta, #win #btnNext.ghost { font-size: 16px; padding: 9px 8px; } }
+#win .row .cta, #win #btnNext.ghost { font-size: 15px; letter-spacing: 0.02em; padding-left: 4px; padding-right: 4px; }   /* 2.0: '↻ RIDE AGAIN' fits next to the goal line */
 </style>
 
 <div id="loading" style="position:fixed;inset:0;display:grid;place-items:center;background:#1d1530;color:#b9b2ff;font:700 14px/1.4 system-ui,sans-serif;letter-spacing:.1em;z-index:60">LOADING…</div>
@@ -333,7 +340,7 @@ h1 span { color: var(--pink); }
       </div>
       <div class="lvhint" id="tHint"></div>
       <div class="row"><button class="cta" id="btnStart">START</button><button class="cta" id="btnLevel2" type="button" hidden>LEVEL 2</button><button class="cta ghost snd" id="btnSound" type="button">SOUND ON</button></div>
-      <div class="links"><a id="fbLink" href="https://docs.google.com/forms/d/1rqOcjfHyTOeX9mM_i9ZZ_TgRlVdkYwGYjRxxUn7pfC8/viewform" target="_blank" rel="noopener">FEEDBACK</a><button id="btnShareTitle" type="button">SHARE</button><button id="btnCredits" type="button">CREDITS</button></div>
+      <div class="links"><a id="fbLink" href="https://docs.google.com/forms/d/1rqOcjfHyTOeX9mM_i9ZZ_TgRlVdkYwGYjRxxUn7pfC8/viewform" target="_blank" rel="noopener">FEEDBACK</a><button id="btnBests" type="button">MY BESTS</button><button id="btnShareTitle" type="button">SHARE</button><button id="btnCredits" type="button">CREDITS</button></div>
       <div class="sub" id="tBest"></div>
     </div>
   </section>
@@ -344,6 +351,7 @@ h1 span { color: var(--pink); }
       <h1 id="oHead">SMOKED!</h1>
       <div class="big" id="oScore">0</div>
       <div class="sub" id="oBest"></div>
+      <div class="goalline" id="oGoal"></div>
       <div class="stats">
         <div><span>DISTANCE</span><strong id="oDist">0m</strong></div>
         <div><span>STOMPS</span><strong id="oKids">0</strong></div>
@@ -360,6 +368,7 @@ h1 span { color: var(--pink); }
       <h1 class="shred" id="wTitle">LEVEL 1<br>SHREDDED!</h1>
       <div class="big" id="wScore">0</div>
       <div class="sub" id="wBest"></div>
+      <div class="goalline" id="wGoal"></div>
       <div class="stats">
         <div><span>TIME</span><strong id="wTime">0:00</strong></div>
         <div><span>STOMPS</span><strong id="wStomps">0</strong></div>
@@ -445,6 +454,15 @@ h1 span { color: var(--pink); }
   </section>
 
   <section id="cut" hidden><video id="cutV" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><button id="btnSkip" type="button">SKIP ▸▸</button></section>
+
+  <section class="ov" id="bests" hidden>
+    <div class="card">
+      <div class="lvl">YOUR RECORDS</div>
+      <h1>MY <span>BESTS</span></h1>
+      <div class="how" id="bestsList"></div>
+      <div class="row"><button class="cta ghost" id="btnBestsBack" type="button">BACK</button></div>
+    </div>
+  </section>
 
   <section class="ov" id="credits" hidden>
     <div class="card">
@@ -3641,7 +3659,28 @@ function showFail2() {
   if (out) $('oHead').textContent = 'BACK TO THE STREET';
   show('over');
 }
+// 2.0: one concrete next goal on the game-over and win cards. runFlags = which worlds were already beaten when the run started.
+let runFlags = {};
+const NEXT_NAME = { 1: 'Downtown', 2: 'Hell', 3: 'Heaven', 4: 'Space' };
+function snapFlags() { runFlags = { 1: flag('sk8-l2'), 2: flag('sk8-l3'), 3: flag('sk8-l3done'), 4: flag('sk8-l5done'), 5: flag('sk8-l6done') }; }
+function goalLine(world, prev, kind) {
+  const isNew = score > prev && score > 0, short = prev - score, fmt = n => n.toLocaleString('en-US');
+  if (kind === 'win') {
+    if (!runFlags[world]) return world === 5 ? 'All 5 worlds shredded. World 6 is coming soon.' : NEXT_NAME[world] + ' is unlocked. Go!';
+    if (isNew || short <= 0) return world === 5 ? 'New best in Space. World 6 is coming soon.' : 'New best. ' + NEXT_NAME[world] + ' is waiting.';
+    return fmt(short) + ' points short of your best';
+  }
+  if (world === 2) {
+    const more = Math.max(1, V4.TARGET - D4.holes);
+    return more + (more === 1 ? ' more manhole' : ' more manholes') + ' and Downtown is yours' + (l2Fails >= 5 ? '. Beat the Street for 5 new tries.' : '');
+  }
+  const togo = Math.max(0, Math.ceil(LEVEL_M - dist()));
+  if (togo <= 250) return 'Only ' + togo + 'm from the finish!';
+  if (prev > 0 && short > 0) return fmt(short) + ' points short of your best';
+  return togo + 'm to the finish. You got this.';
+}
 function noteResult(world, prev, kind) {
+  try { $(kind === 'over' ? 'oGoal' : 'wGoal').textContent = goalLine(world, prev, kind); } catch (e) {}
   const isNew = score > prev && score > 0;
   runInfo = { world, score, isNew, kind, killer: kind === 'over' ? lastKiller : '' };
   if (isNew) track('new_best', { world, score, previous_best: prev });
@@ -3668,7 +3707,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 const $ = id => document.getElementById(id);
-function show(id) { if (id === 'title') paintLevels(); ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'cut', 'credits'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
+function show(id) { if (id === 'title') paintLevels(); ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'cut', 'credits', 'bests'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
 // every menu card shrinks to fit the screen, so nothing ever needs scrolling (short phones, in-app browsers, split screen)
 function fitCards() {
   requestAnimationFrame(() => document.querySelectorAll('.ov:not([hidden]) .card').forEach(c => {
@@ -3689,6 +3728,7 @@ function trackQuit(reason) {   // player left a run before winning or losing: qu
   track('game_quit', p, { send_instantly: true, transport: 'sendBeacon' });
 }
 function startGame(lvl) {
+  try { snapFlags(); } catch (e) {}
   quitSent = false; lastKiller = ''; runInfo = { world: 0, score: 0, isNew: false, kind: '', killer: '' };
   if (WIN.src) { try { WIN.src.stop(); } catch (e) {} WIN.src = null; }
   initAudio();
@@ -3862,6 +3902,17 @@ const bestOf = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { 
 $('btnMenuOver').addEventListener('click', () => { delete $('btnAgain').dataset.lvl; $('btnAgain').textContent = 'RIDE AGAIN'; level = 1; newGame(); mode = 'title'; quietLoops(); setMusic(false, true); show('title'); });
 $('btnCredits').addEventListener('click', () => { show('credits'); track('credits_open', {}); });
 $('btnCreditsBack').addEventListener('click', () => show('title'));
+// 2.0: My Bests: best score per world, locked worlds greyed, a slot for the next world
+function paintBests() {
+  const W = [['1 STREET', true, getBest()], ['2 DOWNTOWN', flag('sk8-l2'), bestOf('sk8-best-l2b')], ['3 HELL', flag('sk8-l3'), bestOf('sk8-best-l3')],
+             ['4 HEAVEN', flag('sk8-l3done'), bestOf('sk8-best-l5')], ['5 SPACE', flag('sk8-l5done'), bestOf('sk8-best-l6')]];
+  const done = [flag('sk8-l2'), flag('sk8-l3'), flag('sk8-l3done'), flag('sk8-l5done'), flag('sk8-l6done')];
+  $('bestsList').innerHTML = W.map(([n, open, b], i) => open
+    ? `<b>${n}</b><span>${done[i] ? '✓ BEATEN' : 'NOT BEATEN YET'}</span><em>${b ? b.toLocaleString('en-US') : '-'}</em>`
+    : `<b class="lk">${n}</b><span class="lk">🔒 LOCKED</span><em class="lk">-</em>`).join('') + '<b class="soon">6 ???</b><span class="soon">COMING SOON</span><em class="soon"></em>';
+}
+$('btnBests').addEventListener('click', () => { paintBests(); show('bests'); track('bests_open', {}); });
+$('btnBestsBack').addEventListener('click', () => show('title'));
 $('fbLink').addEventListener('click', () => track('feedback_click', {}));
 async function shareScore(where) {
   const url = window.SK8Native ? SK8_APP_SHARE_URL : SK8_SHARE_URL;   // SK8Native exists only inside the Android and iOS apps
