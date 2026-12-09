@@ -28,3 +28,12 @@ Store switches: near the bottom of **both** `index.html` and `get/index.html`,
 
 **Never build, copy or merge the game into the repo root or any other published folder**
 (no `index.html` game at the root, no `/next/`, no `/play/`, no `manifest.webmanifest`).
+
+## Build 2.0 (Dec 2026): five worlds
+- `_game/` now has worlds 4 (Heaven) and 5 (Space) from Guy's 8 Dec file, ported by `tools/guy/port_worlds_4_5.py`
+  (records every merge decision). `tools/merge_guy_build.py` only fits Guy's older 3-level file: for his next file,
+  diff it against his 8 Dec file and port the changes the same way.
+- Heaven cutscene: `_game/cut5.mp4`. Copy it next to `index.html` in both app projects, like `cut.mp4`.
+- New in the game: My Bests card, a next-goal line on the end cards, the daily challenge with streak, REMIND ME
+  (apps only; Android: MainActivity + ReminderReceiver, iOS: the shim in `tools/make_app_build.py` + @capacitor/local-notifications).
+- Tag `v1.9` = the 1.9 game.
