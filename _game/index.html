@@ -290,6 +290,11 @@ h1 span { color: var(--pink); }
 .links { font-size: 12px; letter-spacing: 0.08em; display: flex; gap: 16px; }
 .links a, .links button { color: var(--mint); background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; text-decoration: none; border-bottom: 1px solid currentColor; }
 #credits .how { grid-template-columns: auto 1fr; }
+/* 2.0: daily challenge chip on the title screen */
+.daily { display: flex; align-items: center; gap: 8px; margin: 2px auto 0; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #2c2440; color: #fff; font: 800 12px/1.2 var(--ui); letter-spacing: 0.03em; cursor: pointer; max-width: 92%; box-shadow: 0 3px 0 var(--ink); }
+.daily b { color: var(--sun); letter-spacing: 0.1em; font-size: 10px; } .daily em { font-style: normal; color: #ffb15c; white-space: nowrap; }
+.daily.done { background: #1f4a3f; } .daily.done span::after { content: " ✓"; color: var(--mint); }
+@media (max-height: 400px) { .daily { font-size: 11px; padding: 4px 10px; } }
 /* 2.0: next goal on the end cards, My Bests card */
 .goalline { font: 800 12px/1.3 var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--sun); text-align: center; max-width: 30ch; }
 .goalline:empty { display: none; }
@@ -339,6 +344,7 @@ h1 span { color: var(--pink); }
         <button class="lvb" type="button" data-l="6"><b>5</b><small>SPACE</small></button>
       </div>
       <div class="lvhint" id="tHint"></div>
+      <button class="daily" id="tDaily" type="button" hidden><b>TODAY</b><span id="tDailyTxt"></span><em id="tStreak"></em></button>
       <div class="row"><button class="cta" id="btnStart">START</button><button class="cta" id="btnLevel2" type="button" hidden>LEVEL 2</button><button class="cta ghost snd" id="btnSound" type="button">SOUND ON</button></div>
       <div class="links"><a id="fbLink" href="https://docs.google.com/forms/d/1rqOcjfHyTOeX9mM_i9ZZ_TgRlVdkYwGYjRxxUn7pfC8/viewform" target="_blank" rel="noopener">FEEDBACK</a><button id="btnBests" type="button">MY BESTS</button><button id="btnShareTitle" type="button">SHARE</button><button id="btnCredits" type="button">CREDITS</button></div>
       <div class="sub" id="tBest"></div>
@@ -1153,7 +1159,7 @@ function knockKid(k, how, pts, air) {
   k.st = 'knock'; k.kx0 = k.x; k.kvx = Math.max(220, P.vx * 0.7 + 160); k.kvy = -600; k.rot = 0; k.ky = 0;
   k.sx = 0; k.svx = k.kvx * 0.55; k.svy = -320; k.srot = 0; k.sy = 0;
   k.px = 0; k.py = 0; k.pvx = rnd(-120, 260); k.pvy = -820; k.prot = 0;      // phone flies
-  stats.kids++; SFX.knock(); shake = 9;
+  stats.kids++; SFX.knock(); shake = 9; chEv('stomp:kid');
   splat(k.x, GY - 80, 24);
   if (air) { addCombo(how, pts); popup(how, k.x, GY - 220, '#7ff0cf', 26, 0.9); }
   else { score += pts; popup(how + ' +' + pts, k.x, GY - 220, '#7ff0cf', 24, 0.9); }
@@ -1255,7 +1261,7 @@ function updateFoes(dt) {
       }
       if (!f.passed && f.st === 'go' && f.x < P.x - d.half - 20) {
         f.passed = true;
-        if (d.fly && P.st === 'ride' && P.duckK > 0.4) { stats.hurdles++; score += 250; popup('DUCKED! +250', P.x, P.y - 150, '#ffb15c', 26, 0.9); SFX.flick(); }
+        if (d.fly && P.st === 'ride' && P.duckK > 0.4) { chEv('duck:' + f.type); stats.hurdles++; score += 250; popup('DUCKED! +250', P.x, P.y - 150, '#ffb15c', 26, 0.9); SFX.flick(); }
         else if (P.st === 'air' || P.st === 'grind') { stats.hurdles++; addCombo('HURDLE', 200); popup('HURDLE!', P.x, P.y - 170, '#7ff0cf', 26, 0.8); }
       }
     } else if (f.st === 'won' && d.sc && level === 5) {
@@ -1352,7 +1358,7 @@ function updateBlasts(dt) {
       const feet = P.y, head = P.y - (P.st === 'ride' ? lerp(150, 92, P.duckK) : 130);
       if (b.y > head && b.y < feet - 4) { b.hit = true; hit6('BLASTED!'); booms.push({ x: b.x, y: b.y, t: 0, zap: true, pink: true }); }
     }
-    if (!b.passed && b.x < P.x - 40 && !b.hit) { b.passed = true; if (P.st === 'ride' && b.high && P.duckK > 0.4) { score += 150; popup('DUCKED! +150', P.x, P.y - 150, '#ff8fd8', 22, 0.7); } else if (P.st === 'air' && !b.high) { score += 150; popup('DODGED! +150', P.x, P.y - 170, '#ff8fd8', 22, 0.7); } }
+    if (!b.passed && b.x < P.x - 40 && !b.hit) { b.passed = true; chEv('dodge'); if (P.st === 'ride' && b.high && P.duckK > 0.4) { score += 150; popup('DUCKED! +150', P.x, P.y - 150, '#ff8fd8', 22, 0.7); } else if (P.st === 'air' && !b.high) { score += 150; popup('DODGED! +150', P.x, P.y - 170, '#ff8fd8', 22, 0.7); } }
   }
   world.blasts = world.blasts.filter(b => !b.hit && b.x > cam.x - 300 && b.t < 4);
 }
@@ -1364,7 +1370,7 @@ function hit6(msg, heavy) {
   bail(msg); flash = 0.3; shake = 12; SFX.zap(0.8);
 }
 function zapped() {
-  world.zaps = (world.zaps || 0) + 1;
+  chEv('zap'); world.zaps = (world.zaps || 0) + 1;
   if (world.zaps >= 3) {   // three hits from Zeus cost a life
     world.zaps = 0; lives--; popup('-1 LIFE', P.x, P.y - 230, '#ff6b7d', 34, 1.3);
     if (lives <= 0) setTimeout(() => { if (mode === 'play') gameOver(); }, 900);
@@ -1383,6 +1389,7 @@ function throwOut(f) {
 }
 function fall5(safe, msg) {
   if (P.st === 'fell') return;
+  if (!msg) chEv('gapfall');
   const g = world.gaps.filter(g => g.x1 < P.x + 60).sort((a, b) => b.x1 - a.x1)[0];
   P.st = 'fell'; P.y = GY + 2000; P.trick = null; P.rail = null; P.bail = null; P.windup = 0; pending = 0; combo = 0; comboNames = [];
   popup(msg || (level === 6 ? 'LOST IN SPACE!' : 'FELL OUT OF HEAVEN!'), P.x + 80, GY - 230, '#ff6b7d', 32, 1.4); if (!msg) SFX.bail(); shake = 8; quietLoops(); setMusic(false);
@@ -1398,7 +1405,7 @@ function stompFoe(f) {
   f.st = 'hit'; f.t = 0; f.hx = 0; f.hy = 0; f.hvx = 260 + Math.max(0, P.vx) * 0.5; f.hvy = -560; f.rot = 0;
   if (f.type === 'guard') f.hvx = -60;
   P.vy = -820; P.airT = 0; P.crouch.v += 12;
-  stats.kids++;
+  stats.kids++; chEv('stomp:' + f.type); if (d.zeus && !chRun.zap) chEv('zeusClean');
   if (d.sc) { blowUp(f); return; }
   addCombo(d.name + ' STOMP', d.pts); popup(d.name + ' STOMP!', f.x, GY - 230, f.type === 'karen' ? '#ff6fa8' : '#ffd34d', 30, 0.9);
   SFX.knock(); shake = 10; splat(f.x, GY - d.head + 20, 22);
@@ -1522,7 +1529,7 @@ function update(dt) {
         finishTrick();
         P.st = 'grind'; P.rail = rl; P.y = rl.top; P.vy = 0; P.vx = Math.max(P.vx, 260);
         P.crouch.v += 9; shake = 3;
-        addCombo('50-50 GRIND', 150); popup('GRIND!', P.x, P.y - 160, '#ffb15c', 26, 0.7); SFX.clank();
+        addCombo('50-50 GRIND', 150); popup('GRIND!', P.x, P.y - 160, '#ffb15c', 26, 0.7); SFX.clank(); chEv('grind'); if (rl.high) chEv('grindHigh');
         burstSparks(30);
         break;
       }
@@ -1534,7 +1541,7 @@ function update(dt) {
         finishTrick();
         P.st = 'grind'; P.rail = r; P.y = railY(r, P.x); P.vy = 0; P.vx = Math.max(P.vx, 280);
         P.crouch.v += 9; shake = 4; st.cleared = true;
-        addCombo('HANDRAIL', 400); popup('HANDRAIL!', P.x, P.y - 160, '#ffb15c', 28, 0.8); SFX.clank(); burstSparks(30);
+        addCombo('HANDRAIL', 400); popup('HANDRAIL!', P.x, P.y - 160, '#ffb15c', 28, 0.8); SFX.clank(); burstSparks(30); chEv('handrail');
         break;
       }
     }
@@ -1590,7 +1597,7 @@ function update(dt) {
     if (e.got) continue; e.ph += dt * 4;
     const ey = e.y + Math.sin(e.ph) * 6;
     if (Math.hypot(e.x - P.x, ey - (P.y - 70)) < 54 && P.st !== 'bail') {
-      e.got = true; SFX.coin(); splat(e.x, ey, 8, ['#ffffff', '#7ff0cf']);
+      e.got = true; SFX.coin(); splat(e.x, ey, 8, ['#ffffff', '#7ff0cf']); chEv('coin');
       if (P.st === 'ride') score += 50; else pending += 50;
       popup('+50', e.x, ey - 30, '#ffffff', 18, 0.6);
     }
@@ -1650,6 +1657,7 @@ function update(dt) {
 }
 const HOLE_RX = 60;
 function sewerFall(h) {
+  chEv('sewer');
   P.trick = null; P.st = 'sewer'; P.windup = 0;
   if (h.counted) { h.counted = false; D4.holes = Math.max(0, D4.holes - 1); popup('-1', h.x, GY - 150, '#ff6b7d', 30, 0.9); }
   const vx = Math.max(160, P.vx);
@@ -1740,7 +1748,7 @@ function mountRail(rl) {
   P.st = 'grind'; P.rail = rl; P.trick = null; P.windup = 0;
   P.x = clamp(P.x, rl.x1 + 10, rl.x2 - 10); P.y = rl.top; P.vy = 0; P.vx = Math.max(Math.abs(P.vx), 240);
   P.crouch.v += 9; shake = Math.max(shake, 3);
-  addCombo('BOARDSLIDE', 100); popup('BOARDSLIDE!', P.x, P.y - 160, '#ffb15c', 24, 0.7); SFX.clank(); burstSparks(24);
+  addCombo('BOARDSLIDE', 100); popup('BOARDSLIDE!', P.x, P.y - 160, '#ffb15c', 24, 0.7); SFX.clank(); burstSparks(24); chEv('grind'); if (rl.high) chEv('grindHigh');
 }
 function sparkAt(x, y, power) {
   const a = Math.PI + rnd(-0.55, 0.35);
@@ -1755,7 +1763,7 @@ function burstSparks(n) { for (let i = 0; i < n; i++) sparkAt(P.x + rnd(-40, 40)
 function finishTrick() {
   const tr = P.trick; if (!tr) return;
   if (tr.t >= tr.dur - 0.08) {
-    const T = TRICKS[tr.lvl]; addCombo(T.name, T.pts);
+    const T = TRICKS[tr.lvl]; addCombo(T.name, T.pts); chEv('trick:' + T.name);
     popup(T.name, P.x, P.y - 175, T.col, 30 + tr.lvl * 4, 0.9);
     shake = 4 + tr.lvl * 2; SFX.catch();
     for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; parts.push({ x: P.x, y: P.y - 40, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, life: 0.32, t: 0, r: 4, col: T.col, g: 0 }); }
@@ -3659,6 +3667,79 @@ function showFail2() {
   if (out) $('oHead').textContent = 'BACK TO THE STREET';
   show('over');
 }
+// ---- 2.0: daily challenge + streak (Guy's 30 goals). One goal per day, picked from the worlds this player has opened,
+// the same all day. Counters are per run; a goal is done the moment its count is reached (or at the finish for "finish ..." goals).
+// Stored on the phone only: sk8-daily {d, i, done}, sk8-streak {n, last, best}.
+const CHALLENGES = [
+  ['Stomp 10 Karens on Street', 1, c => c['stomp:karen'] >= 10],
+  ['Land 5 kickflips on Street', 1, c => c['trick:KICKFLIP'] >= 5],
+  ['Grind 3 rails on Street', 1, c => c.grind >= 3],
+  ['Stomp 3 Segway suits in one Street run', 1, c => c['stomp:suit'] >= 3],
+  ['Finish Street without losing a life', 1, (c, e) => e.win && e.lives >= 5],
+  ['Hit a 5x combo on Street', 1, c => c.combo >= 5],
+  ['Land a 180 and a 360 flip in one Street run', 1, c => c['trick:180 FLIP'] >= 1 && c['trick:360 FLIP'] >= 1],
+  ['Score 20,000 on Street', 1, c => c.score >= 20000],
+  ['Ollie over 12 manholes in Downtown', 2, c => c.holes >= 12],
+  ['Slide 2 handrails in Downtown', 2, c => c.handrail >= 2],
+  ['Clear 3 stair sets in one Downtown run', 2, c => c.sets >= 3],
+  ['Finish Downtown without getting sewered', 2, (c, e) => e.win && !c.sewer],
+  ['Stomp 5 red devils in Hell', 3, c => c['stomp:red'] >= 5],
+  ['Duck under 5 hellbats in Hell', 3, c => c['duck:fly'] >= 5],
+  ['Stomp 3 blue biters in one Hell run', 3, c => c['stomp:blue'] >= 3],
+  ['Finish Hell with 3 lives left', 3, (c, e) => e.win && e.lives >= 3],
+  ['Grind 4 rails in Hell', 3, c => c.grind >= 4],
+  ['Grind 5 gold rails in Heaven', 4, c => c.grind >= 5],
+  ['Collect 20 halos in Heaven', 4, c => c.coin >= 20],
+  ['Stomp 8 angels in Heaven', 4, c => (c['stomp:cherub'] || 0) + (c['stomp:diver'] || 0) >= 8],
+  ['Stomp Zeus without getting zapped', 4, c => c.zeusClean >= 1],
+  ['Finish Heaven without falling through a gap', 4, (c, e) => e.win && !c.gapfall],
+  ['Duck under 4 flying angels in Heaven', 4, c => c['duck:diver'] >= 4],
+  ['Jump on the UFO alien 3 times in Space', 5, c => c['stomp:ufo'] >= 3],
+  ['Bonk 10 aliens in Space', 5, c => c['stomp:alien'] >= 10],
+  ['Grind 4 floating rails in Space', 5, c => c.grindHigh >= 4],
+  ['Duck 5 meteors in Space', 5, c => c['duck:meteor'] >= 5],
+  ['Dodge 10 laser shots in Space', 5, c => c.dodge >= 10],
+  ['Finish Space with 4 lives left', 5, (c, e) => e.win && e.lives >= 4],
+  ['Collect 20 stars in Space', 5, c => c.coin >= 20],
+];
+const EASY = [0, 1, 2, 8, 9, 12, 13, 17, 23, 24];
+let chRun = {};
+const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const dayKey = (off = 0) => { const t = new Date(Date.now() + off * 864e5); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+function worldOpen(w) { return w === 1 || flag(['', '', 'sk8-l2', 'sk8-l3', 'sk8-l3done', 'sk8-l5done'][w]); }
+function today() {
+  const d = dayKey(), cur = jget('sk8-daily', null);
+  if (cur && cur.d === d && CHALLENGES[cur.i]) return cur;
+  // new day: pick from the worlds this player can ride; new players (Street only) get one of Guy's easy ones
+  const pool = CHALLENGES.map((c, i) => i).filter(i => worldOpen(CHALLENGES[i][1]) && (flag('sk8-l2') || EASY.includes(i)));
+  let h = 0; for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const nxt = { d, i: pool[h % pool.length], done: false }; jset('sk8-daily', nxt); return nxt;
+}
+function streakNow() { const st = jget('sk8-streak', { n: 0, last: '', best: 0 }); return st.last === dayKey() || st.last === dayKey(-1) ? st.n : 0; }
+function paintDaily() {
+  try {
+    const t = today(), c = CHALLENGES[t.i], n = streakNow(), el = $('tDaily');
+    $('tDailyTxt').textContent = c[0]; $('tStreak').textContent = n > 0 ? '🔥 ' + n : ''; el.classList.toggle('done', !!t.done); el.hidden = false;
+  } catch (e) {}
+}
+function chEv(k, n = 1) { chRun[k] = (chRun[k] || 0) + n; chCheck(null); }
+function chCheck(end) {
+  if (mode !== 'play' && !end) return;
+  const t = today(); if (t.done) return;
+  const c = CHALLENGES[t.i]; if (c[1] !== pubLevel(level)) return;
+  if (end || c[2].length < 2) {
+    const snap = Object.assign({}, chRun, { combo: stats.maxCombo, score });
+    if (level === 4 && D4) { snap.holes = D4.holes; snap.sets = D4.sets; }
+    if (!c[2](snap, end || { win: false, lives })) return;
+  } else if (!end) return;
+  t.done = true; jset('sk8-daily', t);
+  const st = jget('sk8-streak', { n: 0, last: '', best: 0 });
+  if (st.last !== dayKey()) { st.n = st.last === dayKey(-1) ? st.n + 1 : 1; st.last = dayKey(); st.best = Math.max(st.best || 0, st.n); jset('sk8-streak', st); }
+  chRun.__done = true;
+  try { popup('DAILY CHALLENGE DONE!', P.x, P.y - 260, '#7ff0cf', 30, 1.6); popup('🔥 ' + st.n + (st.n === 1 ? ' DAY' : ' DAYS'), P.x, P.y - 220, '#ffb15c', 26, 1.6); SFX.bank(); } catch (e) {}
+  track('daily_complete', { challenge: t.i, world: c[1], streak: st.n });
+}
 // 2.0: one concrete next goal on the game-over and win cards. runFlags = which worlds were already beaten when the run started.
 let runFlags = {};
 const NEXT_NAME = { 1: 'Downtown', 2: 'Hell', 3: 'Heaven', 4: 'Space' };
@@ -3680,7 +3761,8 @@ function goalLine(world, prev, kind) {
   return togo + 'm to the finish. You got this.';
 }
 function noteResult(world, prev, kind) {
-  try { $(kind === 'over' ? 'oGoal' : 'wGoal').textContent = goalLine(world, prev, kind); } catch (e) {}
+  try { chCheck({ win: kind === 'win', lives }); } catch (e) {}
+  try { $(kind === 'over' ? 'oGoal' : 'wGoal').textContent = chRun.__done ? 'Daily challenge done! 🔥 ' + streakNow() + '-day streak' : goalLine(world, prev, kind); } catch (e) {}
   const isNew = score > prev && score > 0;
   runInfo = { world, score, isNew, kind, killer: kind === 'over' ? lastKiller : '' };
   if (isNew) track('new_best', { world, score, previous_best: prev });
@@ -3707,7 +3789,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 const $ = id => document.getElementById(id);
-function show(id) { if (id === 'title') paintLevels(); ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'cut', 'credits', 'bests'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
+function show(id) { if (id === 'title') { paintLevels(); paintDaily(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'cut', 'credits', 'bests'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
 // every menu card shrinks to fit the screen, so nothing ever needs scrolling (short phones, in-app browsers, split screen)
 function fitCards() {
   requestAnimationFrame(() => document.querySelectorAll('.ov:not([hidden]) .card').forEach(c => {
@@ -3729,6 +3811,7 @@ function trackQuit(reason) {   // player left a run before winning or losing: qu
 }
 function startGame(lvl) {
   try { snapFlags(); } catch (e) {}
+  chRun = {};
   quitSent = false; lastKiller = ''; runInfo = { world: 0, score: 0, isNew: false, kind: '', killer: '' };
   if (WIN.src) { try { WIN.src.stop(); } catch (e) {} WIN.src = null; }
   initAudio();
@@ -3909,10 +3992,12 @@ function paintBests() {
   const done = [flag('sk8-l2'), flag('sk8-l3'), flag('sk8-l3done'), flag('sk8-l5done'), flag('sk8-l6done')];
   $('bestsList').innerHTML = W.map(([n, open, b], i) => open
     ? `<b>${n}</b><span>${done[i] ? '✓ BEATEN' : 'NOT BEATEN YET'}</span><em>${b ? b.toLocaleString('en-US') : '-'}</em>`
-    : `<b class="lk">${n}</b><span class="lk">🔒 LOCKED</span><em class="lk">-</em>`).join('') + '<b class="soon">6 ???</b><span class="soon">COMING SOON</span><em class="soon"></em>';
+    : `<b class="lk">${n}</b><span class="lk">🔒 LOCKED</span><em class="lk">-</em>`).join('') + '<b class="soon">6 ???</b><span class="soon">COMING SOON</span><em class="soon"></em>'
+    + `<b>🔥 DAILY STREAK</b><span>BEST ${(jget('sk8-streak', {}).best || 0)}</span><em>${streakNow()}</em>`;
 }
 $('btnBests').addEventListener('click', () => { paintBests(); show('bests'); track('bests_open', {}); });
 $('btnBestsBack').addEventListener('click', () => show('title'));
+$('tDaily').addEventListener('click', () => { const w = CHALLENGES[today().i][1]; const b = document.querySelector('#tLevels .lvb[data-l="' + ({ 1: 1, 2: 4, 3: 3, 4: 5, 5: 6 })[w] + '"]'); track('daily_tap', { world: w }); if (b) b.click(); });
 $('fbLink').addEventListener('click', () => track('feedback_click', {}));
 async function shareScore(where) {
   const url = window.SK8Native ? SK8_APP_SHARE_URL : SK8_SHARE_URL;   // SK8Native exists only inside the Android and iOS apps
