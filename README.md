@@ -36,4 +36,4 @@ Store switches: near the bottom of **both** `index.html` and `get/index.html`,
 - Heaven cutscene: `_game/cut5.mp4`. Copy it next to `index.html` in both app projects, like `cut.mp4`.
 - New in the game: My Bests card, a next-goal line on the end cards, the daily challenge with streak, REMIND ME
   (apps only; Android: MainActivity + ReminderReceiver, iOS: the shim in `tools/make_app_build.py` + @capacitor/local-notifications).
-- Tag `v1.9` = the 1.9 game.
+- Branch `rating-icon-v1.9` = the 1.9 game.
