@@ -190,6 +190,8 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit
 #title .card { gap: 10px; }
 #title .how, #how2 .how, #how4 .how { font-size: 15px; gap: 5px 14px; }
 #btnSound { position: absolute; top: calc(var(--st) + 12px); right: calc(var(--sr) + 14px); font-size: 13px !important; padding: 7px 14px !important; }
+#title .row #btnRemind { font-size: 13px; padding: 9px 14px; align-self: center; }   /* 2.0: apps only, next to START */
+@media (max-height: 400px) { #title .row #btnRemind { font-size: 12px; padding: 7px 12px; } }
 #title .row .cta { font-size: 20px; padding: 11px 22px; }
 @media (max-height: 400px) { #title .how, #how2 .how, #how4 .how { font-size: 12.5px; padding: 7px 11px; } #title .row .cta, #how2 .row .cta, #how4 .row .cta { font-size: 16px; padding: 8px 16px; } #title h1, #how2 h1, #how4 h1 { font-size: 44px; } }
 @media (max-height: 330px) { #title .how, #how2 .how, #how4 .how { font-size: 11px; } #title h1, #how2 h1, #how4 h1 { font-size: 36px; } }
@@ -345,7 +347,7 @@ h1 span { color: var(--pink); }
       </div>
       <div class="lvhint" id="tHint"></div>
       <button class="daily" id="tDaily" type="button" hidden><b>TODAY</b><span id="tDailyTxt"></span><em id="tStreak"></em></button>
-      <div class="row"><button class="cta" id="btnStart">START</button><button class="cta" id="btnLevel2" type="button" hidden>LEVEL 2</button><button class="cta ghost snd" id="btnSound" type="button">SOUND ON</button></div>
+      <div class="row"><button class="cta" id="btnStart">START</button><button class="cta" id="btnLevel2" type="button" hidden>LEVEL 2</button><button class="cta ghost snd" id="btnSound" type="button">SOUND ON</button><button class="cta ghost" id="btnRemind" type="button" hidden>🔔 REMIND ME</button></div>
       <div class="links"><a id="fbLink" href="https://docs.google.com/forms/d/1rqOcjfHyTOeX9mM_i9ZZ_TgRlVdkYwGYjRxxUn7pfC8/viewform" target="_blank" rel="noopener">FEEDBACK</a><button id="btnBests" type="button">MY BESTS</button><button id="btnShareTitle" type="button">SHARE</button><button id="btnCredits" type="button">CREDITS</button></div>
       <div class="sub" id="tBest"></div>
     </div>
@@ -3740,6 +3742,31 @@ function chCheck(end) {
   try { popup('DAILY CHALLENGE DONE!', P.x, P.y - 260, '#7ff0cf', 30, 1.6); popup('🔥 ' + st.n + (st.n === 1 ? ' DAY' : ' DAYS'), P.x, P.y - 220, '#ffb15c', 26, 1.6); SFX.bank(); } catch (e) {}
   track('daily_complete', { challenge: t.i, world: c[1], streak: st.n });
 }
+// ---- 2.0: REMIND ME. Off until the player turns it on. Two local reminders are set on the phone (3 and 6 days after the
+// app was last left, at 6 pm), and moved forward every time the app is left again, so ignoring two stops them. Nothing leaves
+// the phone. Android: SK8Native.remind/askNotify in MainActivity; iOS: the shim in tools/make_app_build.py (LocalNotifications).
+const REMIND_LINES = ['The scooter riders are getting cocky.', 'Zeus is talking trash about you again.', "That handrail isn't going to grind itself.",
+  'The aliens think Earth gave up on skating.', 'A Karen is asking for your manager. Again.', 'Your kickflip is getting rusty.',
+  'The red devil wants a rematch.', 'The angels say no skating. Prove them wrong.', 'Low gravity. Big air. Zero excuses.', 'The manholes are open. Your move.'];
+const NEW_WORLDS_LINE = 'Two new worlds are in: Heaven and Space. Go shred.';
+const remindOn = () => { try { return localStorage.getItem('sk8-remind') === '1'; } catch (e) { return false; } };
+const canRemind = () => !!(window.SK8Native && SK8Native.remind && SK8Native.askNotify);
+function syncRemind() {
+  if (!canRemind()) return;
+  const on = remindOn(), msgs = [], at = [];
+  if (on) {
+    const a = REMIND_LINES.slice().sort(() => Math.random() - 0.5); msgs.push(a[0], a[1]);
+    if (flag('sk8-l2') && !flag('sk8-heaven')) msgs[0] = NEW_WORLDS_LINE;   // players from before 2.0 who haven't been to Heaven yet
+    for (const days of [3, 6]) { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(18, 0, 0, 0); at.push(d.getTime()); }
+  }
+  try { SK8Native.remind(JSON.stringify({ on, msgs, at })); } catch (e) {}
+}
+function paintRemind() { const b = $('btnRemind'); if (!canRemind()) { b.hidden = true; return; } b.hidden = false; b.textContent = remindOn() ? '🔔 REMINDERS ON' : '🔔 REMIND ME'; }
+window.sk8NotifyResult = ok => {
+  try { localStorage.setItem('sk8-remind', ok ? '1' : '0'); } catch (e) {}
+  paintRemind(); syncRemind(); track('remind_toggle', { on: !!ok, denied: !ok });
+  $('tHint').textContent = ok ? "We'll nudge you if you're away for 3 days." : "Notifications are off for SK8. Turn them on in your phone's Settings.";
+};
 // 2.0: one concrete next goal on the game-over and win cards. runFlags = which worlds were already beaten when the run started.
 let runFlags = {};
 const NEXT_NAME = { 1: 'Downtown', 2: 'Hell', 3: 'Heaven', 4: 'Space' };
@@ -3810,7 +3837,7 @@ function trackQuit(reason) {   // player left a run before winning or losing: qu
   track('game_quit', p, { send_instantly: true, transport: 'sendBeacon' });
 }
 function startGame(lvl) {
-  try { snapFlags(); } catch (e) {}
+  try { snapFlags(); if (lvl === 5) localStorage.setItem('sk8-heaven', '1'); } catch (e) {}
   chRun = {};
   quitSent = false; lastKiller = ''; runInfo = { world: 0, score: 0, isNew: false, kind: '', killer: '' };
   if (WIN.src) { try { WIN.src.stop(); } catch (e) {} WIN.src = null; }
@@ -3971,7 +3998,7 @@ $('btnResume').addEventListener('click', togglePause);
 function menuMusic() { if (mode !== 'title' || splash) return; initAudio(); if (!MUSIC.on) setMusic(true); }
 ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, menuMusic));
 document.addEventListener('visibilitychange', () => {      // phone locked or app switched: pause and go quiet
-  if (document.hidden) { trackQuit('app_hidden'); if (mode === 'play' && !paused) togglePause(); if (AC && AC.state === 'running') AC.suspend(); }
+  if (document.hidden) { trackQuit('app_hidden'); if (mode === 'play' && !paused) togglePause(); if (AC && AC.state === 'running') AC.suspend(); try { syncRemind(); } catch (e) {} }
   else if (AC && AC.state !== 'running') AC.resume();
 });
 $('btnQuit').addEventListener('click', () => { trackQuit('quit_button'); paused = false; mode = 'title'; newGame(); quietLoops(); show('title'); setMusic(false, true); });
@@ -3997,6 +4024,12 @@ function paintBests() {
 }
 $('btnBests').addEventListener('click', () => { paintBests(); show('bests'); track('bests_open', {}); });
 $('btnBestsBack').addEventListener('click', () => show('title'));
+$('btnRemind').addEventListener('click', () => {
+  initAudio();
+  if (remindOn()) { try { localStorage.setItem('sk8-remind', '0'); } catch (e) {} paintRemind(); syncRemind(); track('remind_toggle', { on: false }); $('tHint').textContent = 'Reminders off.'; }
+  else { try { SK8Native.askNotify(); } catch (e) {} }
+});
+paintRemind(); syncRemind();
 $('tDaily').addEventListener('click', () => { const w = CHALLENGES[today().i][1]; const b = document.querySelector('#tLevels .lvb[data-l="' + ({ 1: 1, 2: 4, 3: 3, 4: 5, 5: 6 })[w] + '"]'); track('daily_tap', { world: w }); if (b) b.click(); });
 $('fbLink').addEventListener('click', () => track('feedback_click', {}));
 async function shareScore(where) {
