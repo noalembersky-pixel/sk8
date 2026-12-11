@@ -347,6 +347,8 @@ h1 span { color: var(--pink); }
 .daily { display: flex; align-items: center; gap: 8px; margin: 2px auto 0; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #2c2440; color: #fff; font: 800 12px/1.2 var(--ui); letter-spacing: 0.03em; cursor: pointer; max-width: 92%; box-shadow: 0 3px 0 var(--ink); }
 .daily b { color: var(--sun); letter-spacing: 0.1em; font-size: 10px; } .daily em { font-style: normal; color: #ffb15c; white-space: nowrap; }
 .daily { font-size: 14px; padding: 8px 16px; border-color: var(--sun); gap: 10px; } .daily b { font-size: 12px; } .daily:not(.done) { animation: dailyPulse 1.8s ease-in-out infinite; }
+.daily em { display: flex; flex-direction: column; align-items: center; background: #ff8a2a; color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 8px; line-height: 1; margin-left: 2px; }
+.daily em i { font-style: normal; font-size: 17px; font-weight: 900; } .daily em small { font-size: 8px; font-weight: 900; letter-spacing: 0.06em; margin-top: 2px; }
 @keyframes dailyPulse { 50% { transform: scale(1.04); box-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(255,214,77,0.55); } }
 .daily.done { background: #1f4a3f; border-color: var(--ink); } .daily.done span::after { content: " ✓"; color: var(--mint); }
 @media (max-height: 400px) { .daily { font-size: 13px; padding: 6px 12px; } }
@@ -3836,7 +3838,7 @@ function streakNow() { const st = jget('sk8-streak', { n: 0, last: '', best: 0 }
 function paintDaily() {
   try {
     const t = today(), c = CHALLENGES[t.i], n = streakNow(), el = $('tDaily');
-    $('tDailyTxt').textContent = c[0]; $('tStreak').textContent = n > 0 ? '🔥 ' + n : ''; el.classList.toggle('done', !!t.done); el.hidden = false;
+    $('tDailyTxt').textContent = c[0]; $('tStreak').innerHTML = n > 0 ? '<i>🔥 ' + n + '</i><small>' + (n === 1 ? 'DAY' : 'DAYS') + ' IN A ROW</small>' : ''; $('tStreak').hidden = !(n > 0); el.classList.toggle('done', !!t.done); el.hidden = false;
   } catch (e) {}
 }
 function chEv(k, n = 1) { chRun[k] = (chRun[k] || 0) + n; chCheck(null); }
