@@ -3899,6 +3899,8 @@ function chCheck(end) {
 // restorePack / packState in MainActivity, product heaven_space_pack); iPhone shows them as COMING SOON (no purchase there yet);
 // the web build (not public) has everything open. Ownership is cached in sk8-pack and re-checked with Google on every start.
 const PAY = !window.SK8Native ? 'open' : SK8Native.buyPack ? 'store' : 'soon';
+// iPhone until the pack is sold there: Apple rejects 'coming soon' content (guideline 2.1), so Heaven, Space and the boards they unlock are left out entirely.
+if (PAY === 'soon') SKINS.boards = SKINS.boards.filter(b => !['cloud', 'galaxy', 'gold'].includes(b.id));
 let packPrice = lsGet('sk8-price', ''), packBusy = null;   // last price Google sent, so UNLOCK always shows one
 const packOwned = () => { if (PAY === 'open') return true; try { return localStorage.getItem('sk8-pack') === '1'; } catch (e) { return false; } };
 const packWorld = l => l === 5 || l === 6;
@@ -3959,6 +3961,7 @@ function snapFlags() { runFlags = { 1: flag('sk8-l2'), 2: flag('sk8-l3'), 3: fla
 function goalLine(world, prev, kind) {
   const isNew = score > prev && score > 0, short = prev - score, fmt = n => n.toLocaleString('en-US');
   if (kind === 'win') {
+    if (world === 3 && PAY === 'soon') return isNew || short <= 0 ? 'New best in Hell!' : fmt(short) + ' points short of your best';
     if (world === 3 && !canRide(5)) return PAY === 'store' ? 'Two more worlds are waiting: Heaven & Space' : 'Heaven & Space are coming soon';
     if (world === 5 && canRemind() && !remindOn()) return 'World 6 is coming soon. Tap TELL ME and we\'ll nudge you to come back.';
     if (!runFlags[world]) return world === 5 ? 'All 5 worlds shredded. World 6 is coming soon.' : NEXT_NAME[world] + ' is unlocked. Go!';
@@ -4176,6 +4179,7 @@ const WORLDS = [
   { n: 4, name: 'HEAVEN',   key: B5_KEY,         open: () => flagOn('sk8-l3done'), pic: 'bests_heaven' },
   { n: 5, name: 'SPACE',    key: 'sk8-best-l6',  open: () => flagOn('sk8-l5done'), pic: 'bests_space' },
 ];
+if (PAY === 'soon') WORLDS.splice(3);   // iPhone: only the 3 worlds it has
 function paintBests() {
   const el = $('bsList'); el.innerHTML = ''; let total = 0;
   for (const w of WORLDS) {
@@ -4209,9 +4213,11 @@ function paintLevels() {
   const out2 = open[4] && l2Locked(); if (out2) open[4] = false;
   document.querySelectorAll('#tLevels .lvb').forEach(b => { const l = b.dataset.l; b.classList.toggle('locked', !open[l]); b.classList.toggle('done', !!done[l]); });
   document.querySelectorAll('#tLevels .lvb').forEach(b => { const l = +b.dataset.l, p = packWorld(l) && !packOwned(); b.classList.toggle('paid', p && PAY === 'store' && !!open[l]); b.classList.toggle('soon', p && PAY === 'soon'); if (p) b.classList.add('locked'); });
-  if (!packOwned() && flag('sk8-l3done') && !out2) $('tHint').textContent = PAY === 'soon' ? 'Heaven and Space are coming soon.' : 'Heaven & Space pack: tap level 4 to unlock';
+  if (PAY === 'soon') document.querySelectorAll('#tLevels .lvb').forEach(b => { if (packWorld(+b.dataset.l)) b.hidden = true; });
+  if (!packOwned() && flag('sk8-l3done') && !out2) $('tHint').textContent = PAY === 'soon' ? '' : 'Heaven & Space pack: tap level 4 to unlock';
   const left = 5 - l2Fails;
-  $('tHint').textContent = out2 ? 'Out of tries: beat level 1 again to ride Downtown' : (open[4] && l2Fails > 0 && !done[4]) ? 'Downtown: ' + left + (left === 1 ? ' try left' : ' tries left') : !open[4] ? 'Beat level 1 to unlock level 2' : !open[3] ? 'Beat level 2 to unlock level 3' : !open[5] ? 'Beat level 3 to unlock level 4' : !open[6] ? 'Beat level 4 to unlock level 5' : '';
+  $('tHint').textContent = out2 ? 'Out of tries: beat level 1 again to ride Downtown' : (open[4] && l2Fails > 0 && !done[4]) ? 'Downtown: ' + left + (left === 1 ? ' try left' : ' tries left') : !open[4] ? 'Beat level 1 to unlock level 2' : !open[3] ? 'Beat level 2 to unlock level 3' : PAY === 'soon' ? '' : !open[5] ? 'Beat level 3 to unlock level 4' : !open[6] ? 'Beat level 4 to unlock level 5' : '';
+  if (PAY === 'store' && !packOwned() && flag('sk8-l3done') && !out2) $('tHint').textContent = 'Heaven & Space pack: tap level 4 to unlock';
 }
 document.querySelectorAll('#tLevels .lvb').forEach(b => b.addEventListener('click', () => {
   initAudio();
