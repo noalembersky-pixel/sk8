@@ -183,6 +183,14 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit
 .lvb[data-l="4"] { background: #b9b2ff; } .lvb[data-l="3"] { background: #ff8a5c; } .lvb[data-l="5"] { background: #fff1a8; } .lvb[data-l="6"] { background: #ff8fd8; } #tLevels .lvb { max-width: 92px; padding-left: 3px; padding-right: 3px; }
 .lvb.locked { background: #4a4556 !important; color: #a39cb3; box-shadow: 0 4px 0 var(--ink); }
 .lvb.locked b::after { content: " 🔒"; font-size: 15px; }
+/* 2.0: Heaven & Space pack */
+.lvb.paid b::after { content: " 🔓"; } .lvb.paid { background: #5b3f6e !important; color: #ffd6f0; }
+.lvb.paid::before, .lvb.soon::before { position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(-4deg); background: var(--pink); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; font: 900 9px/1 var(--ui); padding: 3px 5px; white-space: nowrap; }
+.lvb.paid::before { content: "PACK"; } .lvb.soon::before { content: "SOON"; background: var(--lav, #b9b2ff); }
+.pkpics { display: flex; gap: 10px; justify-content: center; } .pkpics img { width: min(170px, 28vh); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 3px solid var(--ink); }
+.pktxt { font: 700 13px/1.35 var(--ui); color: var(--paper); text-align: center; max-width: 46ch; }
+#pack .links button { font-size: 12px; }
+@media (max-height: 400px) { .pkpics img { width: 130px; } .pktxt { font-size: 12px; } }
 .lvb.done::after { content: "✓"; position: absolute; top: -9px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--sun); border: 2px solid var(--ink);
   font: 900 13px/19px var(--ui); color: var(--ink); }
 .lvb:active:not(.locked) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
@@ -507,6 +515,18 @@ h1 span { color: var(--pink); }
 
   <section id="cut" hidden><video id="cutV" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><button id="btnSkip" type="button">SKIP ▸▸</button></section>
 
+
+  <section class="ov" id="pack" hidden>
+    <div class="card">
+      <div class="lvl">LEVELS 4 + 5</div>
+      <h1>HEAVEN <span>&amp;</span> SPACE</h1>
+      <div class="pkpics"><img id="pkA" alt=""><img id="pkB" alt=""></div>
+      <div class="pktxt">Two more worlds: skate the clouds past angels and Zeus, then ride the moon in low gravity with aliens, lasers and a UFO. One-time purchase, yours to keep.</div>
+      <div class="row"><button class="cta" id="btnBuy" type="button">UNLOCK</button><button class="cta ghost" id="btnPackBack" type="button">NOT NOW</button></div>
+      <div class="links"><button id="btnRestore" type="button">RESTORE PURCHASE</button></div>
+      <div class="goalline" id="pkMsg"></div>
+    </div>
+  </section>
 
   <section class="ov" id="credits" hidden>
     <div class="card">
@@ -3783,7 +3803,7 @@ let chRun = {};
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const dayKey = (off = 0) => { const t = new Date(Date.now() + off * 864e5); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
-function worldOpen(w) { return w === 1 || flag(['', '', 'sk8-l2', 'sk8-l3', 'sk8-l3done', 'sk8-l5done'][w]); }
+function worldOpen(w) { return (w === 1 || flag(['', '', 'sk8-l2', 'sk8-l3', 'sk8-l3done', 'sk8-l5done'][w])) && (w < 4 || packOwned()); }
 function today() {
   const d = dayKey(), cur = jget('sk8-daily', null);
   if (cur && cur.d === d && CHALLENGES[cur.i]) return cur;
@@ -3816,6 +3836,35 @@ function chCheck(end) {
   try { popup('DAILY CHALLENGE DONE!', P.x, P.y - 260, '#7ff0cf', 30, 1.6); popup('🔥 ' + st.n + (st.n === 1 ? ' DAY' : ' DAYS'), P.x, P.y - 220, '#ffb15c', 26, 1.6); SFX.bank(); } catch (e) {}
   track('daily_complete', { challenge: t.i, world: c[1], streak: st.n });
 }
+// ---- 2.0: Heaven & Space pack (levels 4 + 5; internal 5 + 6). Android sells it through Google Play (SK8Native.buyPack /
+// restorePack / packState in MainActivity, product heaven_space_pack); iPhone shows them as COMING SOON (no purchase there yet);
+// the web build (not public) has everything open. Ownership is cached in sk8-pack and re-checked with Google on every start.
+const PAY = !window.SK8Native ? 'open' : SK8Native.buyPack ? 'store' : 'soon';
+let packPrice = '', packBusy = null;
+const packOwned = () => { if (PAY === 'open') return true; try { return localStorage.getItem('sk8-pack') === '1'; } catch (e) { return false; } };
+const packWorld = l => l === 5 || l === 6;
+const canRide = l => !packWorld(l) || packOwned();
+function paintPack() {
+  try {
+    $('pkA').src = ASSET_SRC.bests_heaven || ''; $('pkB').src = ASSET_SRC.bests_space || '';
+    const own = packOwned(); $('btnBuy').textContent = own ? 'RIDE HEAVEN ▶' : 'UNLOCK' + (packPrice ? ' · ' + packPrice : '');
+  } catch (e) {}
+}
+function packWait(on) { clearTimeout(packBusy); packBusy = null; $('btnBuy').disabled = !!on; $('btnRestore').disabled = !!on; if (on) packBusy = setTimeout(() => packWait(false), 60000); }
+window.sk8PackState = o => {   // from the app: {owned, price, checked}; checked = Google answered, so a refund also locks again
+  try { o = typeof o === 'string' ? JSON.parse(o) : o; } catch (e) { return; }
+  if (o.price) packPrice = o.price;
+  if (o.checked) { try { localStorage.setItem('sk8-pack', o.owned ? '1' : '0'); } catch (e) {} }
+  paintPack(); try { if (!$('title').hidden) paintLevels(); } catch (e) {}
+};
+function goHeaven() { if (flag('sk8-l3done')) { newGame(5); mode = 'win'; setTimeout(() => prepCut(5), 50); show('how5'); } else { level = 1; newGame(); mode = 'title'; show('title'); } }
+window.sk8PackResult = r => {
+  packWait(false); track('pack_result', { result: r });
+  $('pkMsg').textContent = { pending: 'Payment pending. Heaven & Space open as soon as Google confirms it.', none: 'No purchase found on this Google account.',
+    unavailable: "The store isn't reachable right now. Try again in a moment.", error: 'Something went wrong and you were not charged. Try again.' }[r] || '';
+  if (r === 'purchased') { try { localStorage.setItem('sk8-pack', '1'); } catch (e) {} track('pack_purchased', {}); paintPack(); $('pkMsg').textContent = 'Unlocked! Have fun up there.'; setTimeout(goHeaven, 1100); }
+};
+function openPack(source) { if (PAY !== 'store') return; paintPack(); $('pkMsg').textContent = ''; show('pack'); track('pack_view', { source }); try { SK8Native.packState(); } catch (e) {} }
 // ---- 2.0: REMIND ME. Off until the player turns it on. Two local reminders are set on the phone (3 and 6 days after the
 // app was last left, at 6 pm), and moved forward every time the app is left again, so ignoring two stops them. Nothing leaves
 // the phone. Android: SK8Native.remind/askNotify in MainActivity; iOS: the shim in tools/make_app_build.py (LocalNotifications).
@@ -3830,7 +3879,7 @@ function syncRemind() {
   const on = remindOn(), msgs = [], at = [];
   if (on) {
     const a = REMIND_LINES.slice().sort(() => Math.random() - 0.5); msgs.push(a[0], a[1]);
-    if (flag('sk8-l2') && !flag('sk8-heaven')) msgs[0] = NEW_WORLDS_LINE;   // players from before 2.0 who haven't been to Heaven yet
+    if (flag('sk8-l2') && !flag('sk8-heaven') && PAY === 'store') msgs[0] = NEW_WORLDS_LINE;   // players from before 2.0 who haven't been to Heaven yet
     for (const days of [3, 6]) { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(18, 0, 0, 0); at.push(d.getTime()); }
   }
   try { SK8Native.remind(JSON.stringify({ on, msgs, at })); } catch (e) {}
@@ -3848,6 +3897,7 @@ function snapFlags() { runFlags = { 1: flag('sk8-l2'), 2: flag('sk8-l3'), 3: fla
 function goalLine(world, prev, kind) {
   const isNew = score > prev && score > 0, short = prev - score, fmt = n => n.toLocaleString('en-US');
   if (kind === 'win') {
+    if (world === 3 && !canRide(5)) return PAY === 'store' ? 'Two more worlds are waiting: Heaven & Space' : 'Heaven & Space are coming soon';
     if (!runFlags[world]) return world === 5 ? 'All 5 worlds shredded. World 6 is coming soon.' : NEXT_NAME[world] + ' is unlocked. Go!';
     if (isNew || short <= 0) return world === 5 ? 'New best in Space. World 6 is coming soon.' : 'New best. ' + NEXT_NAME[world] + ' is waiting.';
     return fmt(short) + ' points short of your best';
@@ -3890,7 +3940,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 const $ = id => document.getElementById(id);
-function show(id) { if (id === 'title') { paintLevels(); paintDaily(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
+function show(id) { if (id === 'title') { paintLevels(); paintDaily(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
 // every menu card shrinks to fit the screen, so nothing ever needs scrolling (short phones, in-app browsers, split screen)
 function fitCards() {
   requestAnimationFrame(() => document.querySelectorAll('.ov:not([hidden]) .card').forEach(c => {
@@ -3963,7 +4013,7 @@ function showWin() {
   if (!L3) { l2Reset(); reviewPending = true; }   // beating level 1 gives level 2 back, with fresh tries; and arms the one-time rating prompt
   track('level_win', { level: pubLevel(level), world: pubLevel(level), score, seconds: sec, stomps: stats.kids, best_trick: stats.best || '' });
   if (L3) { try { localStorage.setItem('sk8-l3done', '1'); } catch (e) {} $('wTitle').innerHTML = 'HELL<br>ESCAPED!'; $('btnNext').textContent = 'MENU'; $('btnNext').className = 'cta ghost'; nextScreen = 'title'; $('wStomps').previousElementSibling.textContent = 'KABOOMS'; $('wHurdles').previousElementSibling.textContent = 'DODGES'; }
-  if (level === 3) { $('btnNext').textContent = 'LEVEL 4 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how5'; }
+  if (level === 3) { if (canRide(5)) { $('btnNext').textContent = 'LEVEL 4 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how5'; } else if (PAY === 'store') { $('btnNext').textContent = '🔓 LEVEL 4'; $('btnNext').className = 'cta'; nextScreen = 'pack'; } }
   if (level === 5) { $('btnNext').textContent = 'LEVEL 5 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how6'; }
   if (level === 6) { try { localStorage.setItem('sk8-l6done', '1'); } catch (e) {} $('wTitle').innerHTML = 'SPACE<br>SHREDDED!'; $('wHero').src = ASSET_SRC.win6 || ASSET_SRC.win; $('wStomps').previousElementSibling.textContent = 'BONKS'; }
   if (level === 5) { try { localStorage.setItem('sk8-l5done', '1'); } catch (e) {} $('wTitle').innerHTML = 'HEAVEN<br>SHREDDED!'; $('wHero').src = ASSET_SRC.win5 || ASSET_SRC.win; $('wStomps').previousElementSibling.textContent = 'POOFS'; }
@@ -4062,11 +4112,15 @@ function paintLevels() {
   const open = { 1: true, 4: flag('sk8-l2'), 3: flag('sk8-l3'), 5: flag('sk8-l3done'), 6: flag('sk8-l5done') }, done = { 1: flag('sk8-l2'), 4: flag('sk8-l3'), 3: flag('sk8-l3done'), 5: flag('sk8-l5done'), 6: flag('sk8-l6done') };
   const out2 = open[4] && l2Locked(); if (out2) open[4] = false;
   document.querySelectorAll('#tLevels .lvb').forEach(b => { const l = b.dataset.l; b.classList.toggle('locked', !open[l]); b.classList.toggle('done', !!done[l]); });
+  document.querySelectorAll('#tLevels .lvb').forEach(b => { const l = +b.dataset.l, p = packWorld(l) && !packOwned(); b.classList.toggle('paid', p && PAY === 'store' && !!open[l]); b.classList.toggle('soon', p && PAY === 'soon'); if (p) b.classList.add('locked'); });
+  if (!packOwned() && flag('sk8-l3done') && !out2) $('tHint').textContent = PAY === 'soon' ? 'Heaven and Space are coming soon.' : 'Heaven & Space pack: tap level 4 to unlock';
   const left = 5 - l2Fails;
   $('tHint').textContent = out2 ? 'Out of tries: beat level 1 again to ride Downtown' : (open[4] && l2Fails > 0 && !done[4]) ? 'Downtown: ' + left + (left === 1 ? ' try left' : ' tries left') : !open[4] ? 'Beat level 1 to unlock level 2' : !open[3] ? 'Beat level 2 to unlock level 3' : !open[5] ? 'Beat level 3 to unlock level 4' : !open[6] ? 'Beat level 4 to unlock level 5' : '';
 }
 document.querySelectorAll('#tLevels .lvb').forEach(b => b.addEventListener('click', () => {
   initAudio();
+  if (b.classList.contains('paid')) { openPack('picker'); return; }
+  if (b.classList.contains('soon')) { $('tHint').textContent = 'Heaven and Space are coming soon.'; track('locked_level_tap', { level: pubLevel(+b.dataset.l), world: pubLevel(+b.dataset.l), reason: 'coming_soon' }); return; }
   if (b.classList.contains('locked')) {
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     const out2 = b.dataset.l === '4' && flag('sk8-l2') && l2Locked();
@@ -4084,6 +4138,7 @@ document.querySelectorAll('#tLevels .lvb').forEach(b => b.addEventListener('clic
 }));
 $('btnNext').addEventListener('click', () => {
   if (WIN.src) { try { WIN.src.stop(); } catch (e) {} WIN.src = null; }
+  if (nextScreen === 'pack') { openPack('hell_win'); maybeAskReview(); return; }
   if (nextScreen === 'title') { level = 1; newGame(); mode = 'title'; show('title'); } else { if (nextScreen === 'how3') { newGame(3); mode = 'win'; setTimeout(() => prepCut(3), 50); } else if (nextScreen === 'how4') { newGame(4); mode = 'win'; } else if (nextScreen === 'how5') { newGame(5); mode = 'win'; setTimeout(() => prepCut(5), 50); } else if (nextScreen === 'how6') { newGame(6); mode = 'win'; } show(nextScreen); }
   maybeAskReview();
 });
@@ -4148,6 +4203,10 @@ const bestOf = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { 
 $('btnMenuOver').addEventListener('click', () => { delete $('btnAgain').dataset.lvl; $('btnAgain').textContent = 'RIDE AGAIN'; level = 1; newGame(); mode = 'title'; quietLoops(); setMusic(false, true); show('title'); });
 $('btnCredits').addEventListener('click', () => { show('credits'); track('credits_open', {}); });
 $('btnCreditsBack').addEventListener('click', () => show('title'));
+$('btnBuy').addEventListener('click', () => { initAudio(); if (packOwned()) { goHeaven(); return; } packWait(true); $('pkMsg').textContent = ''; track('pack_buy_tap', {}); try { SK8Native.buyPack(); } catch (e) { packWait(false); } });
+$('btnRestore').addEventListener('click', () => { packWait(true); $('pkMsg').textContent = ''; track('pack_restore_tap', {}); try { SK8Native.restorePack(); } catch (e) { packWait(false); } });
+$('btnPackBack').addEventListener('click', () => { track('pack_dismiss', {}); level = 1; newGame(); mode = 'title'; show('title'); });
+try { if (PAY === 'store') SK8Native.packState(); } catch (e) {}
 $('btnRemind').addEventListener('click', () => {
   initAudio();
   if (remindOn()) { try { localStorage.setItem('sk8-remind', '0'); } catch (e) {} paintRemind(); syncRemind(); track('remind_toggle', { on: false }); $('tHint').textContent = 'Reminders off.'; }
