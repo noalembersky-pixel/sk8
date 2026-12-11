@@ -3848,7 +3848,7 @@ const canRide = l => !packWorld(l) || packOwned();
 function paintPack() {
   try {
     $('pkA').src = ASSET_SRC.bests_heaven || ''; $('pkB').src = ASSET_SRC.bests_space || '';
-    const own = packOwned(); $('btnBuy').textContent = own ? 'RIDE HEAVEN ▶' : 'UNLOCK' + (packPrice ? ' · ' + packPrice : '');
+    const own = packOwned(); $('btnBuy').textContent = own ? 'RIDE HEAVEN ▶' : 'UNLOCK' + (packPrice ? ' · ' + packPrice : ''); requestAnimationFrame(fitBtns);
   } catch (e) {}
 }
 function packWait(on) { clearTimeout(packBusy); packBusy = null; $('btnBuy').disabled = !!on; $('btnRestore').disabled = !!on; if (on) packBusy = setTimeout(() => packWait(false), 60000); }
@@ -3858,12 +3858,12 @@ window.sk8PackState = o => {   // from the app: {owned, price, checked}; checked
   if (o.checked) { try { localStorage.setItem('sk8-pack', o.owned ? '1' : '0'); } catch (e) {} }
   paintPack(); try { if (!$('title').hidden) paintLevels(); } catch (e) {}
 };
-function goHeaven() { if (flag('sk8-l3done')) { newGame(5); mode = 'win'; setTimeout(() => prepCut(5), 50); show('how5'); } else { level = 1; newGame(); mode = 'title'; show('title'); } }
+function goHeaven() { quietLoops(); setMusic(false, true); if (flag('sk8-l3done')) { newGame(5); mode = 'win'; setTimeout(() => prepCut(5), 50); show('how5'); } else { level = 1; newGame(); mode = 'title'; show('title'); } }
 window.sk8PackResult = r => {
   packWait(false); track('pack_result', { result: r });
   $('pkMsg').textContent = { pending: 'Payment pending. Heaven & Space open as soon as Google confirms it.', none: 'No purchase found on this Google account.',
     unavailable: "The store isn't reachable right now. Try again in a moment.", error: 'Something went wrong and you were not charged. Try again.' }[r] || '';
-  if (r === 'purchased') { try { localStorage.setItem('sk8-pack', '1'); } catch (e) {} track('pack_purchased', {}); paintPack(); $('pkMsg').textContent = 'Unlocked! Have fun up there.'; setTimeout(goHeaven, 1100); }
+  if (r === 'purchased') { try { localStorage.setItem('sk8-pack', '1'); } catch (e) {} track('pack_purchased', {}); paintPack(); $('pkMsg').textContent = 'Unlocked! Tap RIDE HEAVEN when you\'re ready.'; }
 };
 function openPack(source) { if (PAY !== 'store') return; paintPack(); $('pkMsg').textContent = ''; show('pack'); track('pack_view', { source }); try { SK8Native.packState(); } catch (e) {} }
 // ---- 2.0: REMIND ME. Off until the player turns it on. Two local reminders are set on the phone (3 and 6 days after the
@@ -3944,7 +3944,8 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 const $ = id => document.getElementById(id);
-function show(id) { if (id === 'title') { paintLevels(); paintDaily(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); }
+function fitBtns() { document.querySelectorAll('.ov:not([hidden]) .row .cta').forEach(b => { b.style.fontSize = ''; let f = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && f > 10 && n++ < 12) { f -= 1; b.style.fontSize = f + 'px'; } }); }
+function show(id) { if (id === 'title') { paintLevels(); paintDaily(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); requestAnimationFrame(fitBtns); }
 // every menu card shrinks to fit the screen, so nothing ever needs scrolling (short phones, in-app browsers, split screen)
 function fitCards() {
   requestAnimationFrame(() => document.querySelectorAll('.ov:not([hidden]) .card').forEach(c => {
@@ -4017,7 +4018,7 @@ function showWin() {
   if (!L3) { l2Reset(); reviewPending = true; }   // beating level 1 gives level 2 back, with fresh tries; and arms the one-time rating prompt
   track('level_win', { level: pubLevel(level), world: pubLevel(level), score, seconds: sec, stomps: stats.kids, best_trick: stats.best || '' });
   if (L3) { try { localStorage.setItem('sk8-l3done', '1'); } catch (e) {} $('wTitle').innerHTML = 'HELL<br>ESCAPED!'; $('btnNext').textContent = 'MENU'; $('btnNext').className = 'cta ghost'; nextScreen = 'title'; $('wStomps').previousElementSibling.textContent = 'KABOOMS'; $('wHurdles').previousElementSibling.textContent = 'DODGES'; }
-  if (level === 3) { if (canRide(5)) { $('btnNext').textContent = 'LEVEL 4 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how5'; } else if (PAY === 'store') { $('btnNext').textContent = '🔓 LEVEL 4'; $('btnNext').className = 'cta'; nextScreen = 'pack'; } }
+  if (level === 3) { if (canRide(5)) { $('btnNext').textContent = 'LEVEL 4 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how5'; } else if (PAY === 'store') { $('btnNext').textContent = packPrice ? 'UNLOCK · ' + packPrice : 'UNLOCK 4 + 5'; $('btnNext').className = 'cta'; nextScreen = 'pack'; } }
   if (level === 5) { $('btnNext').textContent = 'LEVEL 5 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how6'; }
   if (level === 6) { try { localStorage.setItem('sk8-l6done', '1'); } catch (e) {} $('wTitle').innerHTML = 'SPACE<br>SHREDDED!'; $('wHero').src = ASSET_SRC.win6 || ASSET_SRC.win; $('wStomps').previousElementSibling.textContent = 'BONKS'; }
   if (level === 5) { try { localStorage.setItem('sk8-l5done', '1'); } catch (e) {} $('wTitle').innerHTML = 'HEAVEN<br>SHREDDED!'; $('wHero').src = ASSET_SRC.win5 || ASSET_SRC.win; $('wStomps').previousElementSibling.textContent = 'POOFS'; }
@@ -4194,7 +4195,7 @@ function menuMusic() { if (mode !== 'title' || splash) return; initAudio(); if (
 ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, menuMusic));
 document.addEventListener('visibilitychange', () => {      // phone locked or app switched: pause and go quiet
   if (document.hidden) { trackQuit('app_hidden'); if (mode === 'play' && !paused) togglePause(); if (AC && AC.state === 'running') AC.suspend(); try { syncRemind(); } catch (e) {} }
-  else if (AC && AC.state !== 'running') AC.resume();
+  else { if (AC && AC.state !== 'running') AC.resume(); if (mode !== 'play') quietLoops(); }
 });
 $('btnQuit').addEventListener('click', () => { trackQuit('quit_button'); paused = false; mode = 'title'; newGame(); quietLoops(); show('title'); setMusic(false, true); });
 const sndBtns = [$('btnSound'), $('btnSound2')];
