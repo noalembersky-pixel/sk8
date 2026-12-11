@@ -188,6 +188,7 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit
 .lvb.paid::before, .lvb.soon::before { position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(-4deg); background: var(--pink); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; font: 900 9px/1 var(--ui); padding: 3px 5px; white-space: nowrap; }
 .lvb.paid::before { content: "PACK"; } .lvb.soon::before { content: "SOON"; background: var(--lav, #b9b2ff); }
 .pkpics { display: flex; gap: 10px; justify-content: center; } .pkpics img { width: min(170px, 28vh); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 3px solid var(--ink); }
+.pktxt .nowrap { white-space: nowrap; }
 .pktxt { font: 700 13px/1.35 var(--ui); color: var(--paper); text-align: center; max-width: 46ch; }
 #pack .links button { font-size: 12px; }
 @media (max-height: 400px) { .pkpics img { width: 130px; } .pktxt { font-size: 12px; } }
@@ -521,7 +522,7 @@ h1 span { color: var(--pink); }
       <div class="lvl">LEVELS 4 + 5</div>
       <h1>HEAVEN <span>&amp;</span> SPACE</h1>
       <div class="pkpics"><img id="pkA" alt=""><img id="pkB" alt=""></div>
-      <div class="pktxt">Two more worlds: skate the clouds past angels and Zeus, then ride the moon in low gravity with aliens, lasers and a UFO. One-time purchase, yours to keep.</div>
+      <div class="pktxt">Two more worlds: skate the clouds past angels and Zeus, then ride the moon in low gravity with aliens, lasers and a UFO.<br><span class="nowrap">One-time purchase, yours to keep.</span></div>
       <div class="row"><button class="cta" id="btnBuy" type="button">UNLOCK</button><button class="cta ghost" id="btnPackBack" type="button">NOT NOW</button></div>
       <div class="links"><button id="btnRestore" type="button">RESTORE PURCHASE</button></div>
       <div class="goalline" id="pkMsg"></div>
@@ -3937,6 +3938,7 @@ function frame(t) {
   }
   else if ((mode === 'title' || mode === 'win' || mode === 'over') && P && level === 2) { tPlay += dt; vAnimate(dt); updateCrowd(dt); for (const p of popups) p.t += dt; popups = popups.filter(p => p.t < p.life); }
   else if ((mode === 'title' || mode === 'win') && P) { tPlay += dt; P.wheel += dt * 4; animatePose(dt); }
+  if (!(mode === 'play' && !paused && !blocked)) { shake = Math.max(0, shake - dt * 40); flash = Math.max(0, flash - dt); }   // 2.0: the shake from the last hit/win used to freeze on behind the cards
   musicTick();
   if (mode === 'cut') drawCut(); else render();
   requestAnimationFrame(frame);
