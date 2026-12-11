@@ -3868,9 +3868,11 @@ function openPack(source) { if (PAY !== 'store') return; paintPack(); $('pkMsg')
 // ---- 2.0: REMIND ME. Off until the player turns it on. Two local reminders are set on the phone (3 and 6 days after the
 // app was last left, at 6 pm), and moved forward every time the app is left again, so ignoring two stops them. Nothing leaves
 // the phone. Android: SK8Native.remind/askNotify in MainActivity; iOS: the shim in tools/make_app_build.py (LocalNotifications).
-const REMIND_LINES = ['The scooter riders are getting cocky.', 'Zeus is talking trash about you again.', "That handrail isn't going to grind itself.",
-  'The aliens think Earth gave up on skating.', 'A Karen is asking for your manager. Again.', 'Your kickflip is getting rusty.',
-  'The red devil wants a rematch.', 'The angels say no skating. Prove them wrong.', 'Low gravity. Big air. Zero excuses.', 'The manholes are open. Your move.'];
+// Each line is tagged with the world it's about, so a player only hears about worlds they can ride (no Zeus before the pack).
+const REMIND_LINES = [[1, 'The scooter riders are getting cocky.'], [1, 'A Karen is asking for your manager. Again.'], [1, 'Your kickflip is getting rusty.'],
+  [2, "That handrail isn't going to grind itself."], [2, 'The manholes are open. Your move.'], [3, 'The red devil wants a rematch.'],
+  [4, 'Zeus is talking trash about you again.'], [4, 'The angels say no skating. Prove them wrong.'],
+  [5, 'The aliens think Earth gave up on skating.'], [5, 'Low gravity. Big air. Zero excuses.']];
 const NEW_WORLDS_LINE = 'Two new worlds are in: Heaven and Space. Go shred.';
 const remindOn = () => { try { return localStorage.getItem('sk8-remind') === '1'; } catch (e) { return false; } };
 const canRemind = () => !!(window.SK8Native && SK8Native.remind && SK8Native.askNotify);
@@ -3878,7 +3880,7 @@ function syncRemind() {
   if (!canRemind()) return;
   const on = remindOn(), msgs = [], at = [];
   if (on) {
-    const a = REMIND_LINES.slice().sort(() => Math.random() - 0.5); msgs.push(a[0], a[1]);
+    const a = REMIND_LINES.filter(([w]) => worldOpen(w)).map(([, t]) => t).sort(() => Math.random() - 0.5); msgs.push(a[0], a[1]);
     if (flag('sk8-l2') && !flag('sk8-heaven') && PAY === 'store') msgs[0] = NEW_WORLDS_LINE;   // players from before 2.0 who haven't been to Heaven yet
     for (const days of [3, 6]) { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(18, 0, 0, 0); at.push(d.getTime()); }
   }
