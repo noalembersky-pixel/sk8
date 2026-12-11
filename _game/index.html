@@ -343,6 +343,24 @@ h1 span { color: var(--pink); }
 .links { font-size: 12px; letter-spacing: 0.08em; display: flex; gap: 16px; }
 .links a, .links button { color: var(--mint); background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; text-decoration: none; border-bottom: 1px solid currentColor; }
 #credits .how { grid-template-columns: auto 1fr; }
+
+/* 2.0: "NEW BOARD!" card after a win that unlocked a board */
+#newboard { background: radial-gradient(ellipse at 50% 45%, rgba(255,214,77,0.30), transparent 60%), rgba(20,14,30,0.86); overflow: hidden; }
+#newboard .card { align-items: center; text-align: center; gap: 6px; background: rgba(30,26,38,0.88); border: 3px solid var(--ink); border-radius: 22px; padding: 14px 30px 18px; box-shadow: 0 8px 0 rgba(0,0,0,0.4); position: relative; z-index: 1; }
+#newboard h1 { font-size: 52px; }
+.nbstage { position: relative; width: 360px; max-width: 80vw; height: 118px; display: grid; place-items: center; }
+.nbrays { position: absolute; width: 260px; height: 260px; left: 50%; top: 50%; margin: -130px 0 0 -130px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,214,77,0.28) 0 12deg, transparent 12deg 30deg); animation: nbspin 9s linear infinite; -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); mask: radial-gradient(circle, #000 35%, transparent 70%); }
+#nbImg { position: relative; width: 330px; max-width: 76vw; filter: drop-shadow(0 8px 0 rgba(0,0,0,0.45)); animation: nbIn 0.9s cubic-bezier(.2,1.4,.4,1) both, nbBob 2.2s 0.9s ease-in-out infinite; }
+.nbname { font: 400 34px/1 var(--display); color: var(--sun); text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); letter-spacing: 0.04em; }
+.nbwhy { font: 800 13px var(--ui); color: #c9c2dc; letter-spacing: 0.06em; margin-bottom: 4px; }
+@keyframes nbIn { 0% { transform: scale(0.15) rotate(-540deg); opacity: 0; } 70% { opacity: 1; } 100% { transform: scale(1) rotate(-6deg); } }
+@keyframes nbBob { 50% { transform: translateY(-6px) rotate(-3deg); } 0%, 100% { transform: rotate(-6deg); } }
+@keyframes nbspin { to { transform: rotate(360deg); } }
+.nbconf { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.nbconf i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: nbfall linear forwards; }
+@keyframes nbfall { to { transform: translateY(115vh) rotate(720deg); } }
+@media (max-height: 400px) { #newboard h1 { font-size: 42px; } .nbstage { height: 96px; } #nbImg { width: 280px; } .nbname { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { #nbImg, .nbrays, .nbconf i { animation: none; } }
 /* 2.0: daily challenge chip on the title screen */
 .daily { display: flex; align-items: center; gap: 8px; margin: 2px auto 0; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #2c2440; color: #fff; font: 800 12px/1.2 var(--ui); letter-spacing: 0.03em; cursor: pointer; max-width: 92%; box-shadow: 0 3px 0 var(--ink); }
 .daily b { color: var(--sun); letter-spacing: 0.1em; font-size: 10px; } .daily em { font-style: normal; color: #ffb15c; white-space: nowrap; }
@@ -548,6 +566,18 @@ h1 span { color: var(--pink); }
     </div>
   </section>
 
+
+  <section class="ov" id="newboard" hidden>
+    <div class="nbconf" id="nbConf" aria-hidden="true"></div>
+    <div class="card">
+      <div class="lvl">YOU EARNED A</div>
+      <h1>NEW <span>BOARD!</span></h1>
+      <div class="nbstage"><div class="nbrays"></div><img id="nbImg" alt=""></div>
+      <div class="nbname" id="nbName"></div>
+      <div class="nbwhy" id="nbWhy"></div>
+      <div class="row"><button class="cta" id="btnNbRide" type="button">RIDE WITH IT</button><button class="cta ghost" id="btnNbLater" type="button">LATER</button></div>
+    </div>
+  </section>
   <section class="ov" id="credits" hidden>
     <div class="card">
       <h1>SK<span>8</span></h1>
@@ -750,6 +780,13 @@ const SFX = {
   knock() { const t = now(); thump(t, 120, 50, 0.2, 0.9); nz(t, 0.15, 800, 0.8, 'lowpass'); for (let i = 0; i < 5; i++) nz(t + 0.05 + i * 0.07 * Math.random(), 0.05, 2500 + Math.random() * 2000, 0.35, 'bandpass', 6); },
   bail() { const t = now(); thump(t, 90, 35, 0.35, 1); nz(t, 0.3, 500, 0.9, 'lowpass'); for (let i = 0; i < 6; i++) nz(t + 0.12 + i * 0.11, 0.04, 1300 + i * 80, 0.4 - i * 0.05, 'bandpass', 3); },
   coin() { const t = now(); for (let i = 0; i < 3; i++) nz(t + i * 0.05, 0.03, 4500, 0.3, 'bandpass', 4); nz(t + 0.16, 0.25, 6000, 0.25, 'highpass'); },   // spray can rattle + psst
+  unlock() {   // 2.0: NEW BOARD! jingle: four notes climbing while the board spins in, a bright chord when it lands
+    if (!AC) return; const t = now();
+    const note = (at, f, dur, vol, type) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, at + dur); o.connect(g); g.connect(sfxBus); o.start(at); o.stop(at + dur + 0.05); };
+    [392, 523.3, 659.3, 784].forEach((f, i) => { note(t + 0.22 + i * 0.12, f, 0.16, 0.22, 'square'); note(t + 0.22 + i * 0.12, f * 2, 0.12, 0.06, 'triangle'); });
+    const land = t + 0.82; [1046.5, 1318.5, 1568].forEach(f => { note(land, f, 0.9, 0.12, 'triangle'); note(land, f / 2, 0.6, 0.07, 'square'); });
+    nz(land, 0.6, 7000, 0.22, 'highpass'); thump(land, 160, 60, 0.18, 0.5);
+  },
   bank() { const t = now(); chord(t, 82.4, 0.32, 0.5); nz(t, 0.5, 6000, 0.28, 'highpass'); },      // power chord stab + crash
   busted() { if (!AC) return; const t = now(); for (let i = 0; i < 6; i++) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(i % 2 ? 2900 : 3300, t + i * 0.07); const g = AC.createGain(); g.gain.setValueAtTime(0.0008, t + i * 0.07); g.gain.linearRampToValueAtTime(0.2, t + i * 0.07 + 0.01); g.gain.linearRampToValueAtTime(0.0008, t + i * 0.07 + 0.07); o.connect(g); g.connect(sfxBus); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.08); } thump(t, 90, 40, 0.5, 0.8); },
 };
@@ -3862,7 +3899,7 @@ function chCheck(end) {
 // restorePack / packState in MainActivity, product heaven_space_pack); iPhone shows them as COMING SOON (no purchase there yet);
 // the web build (not public) has everything open. Ownership is cached in sk8-pack and re-checked with Google on every start.
 const PAY = !window.SK8Native ? 'open' : SK8Native.buyPack ? 'store' : 'soon';
-let packPrice = '', packBusy = null;
+let packPrice = lsGet('sk8-price', ''), packBusy = null;   // last price Google sent, so UNLOCK always shows one
 const packOwned = () => { if (PAY === 'open') return true; try { return localStorage.getItem('sk8-pack') === '1'; } catch (e) { return false; } };
 const packWorld = l => l === 5 || l === 6;
 const canRide = l => !packWorld(l) || packOwned();
@@ -3875,7 +3912,7 @@ function paintPack() {
 function packWait(on) { clearTimeout(packBusy); packBusy = null; $('btnBuy').disabled = !!on; $('btnRestore').disabled = !!on; if (on) packBusy = setTimeout(() => packWait(false), 60000); }
 window.sk8PackState = o => {   // from the app: {owned, price, checked}; checked = Google answered, so a refund also locks again
   try { o = typeof o === 'string' ? JSON.parse(o) : o; } catch (e) { return; }
-  if (o.price) packPrice = o.price;
+  if (o.price) { packPrice = o.price; lsSet('sk8-price', o.price); }
   if (o.checked) { try { localStorage.setItem('sk8-pack', o.owned ? '1' : '0'); } catch (e) {} }
   paintPack(); try { if (!$('title').hidden) { paintLevels(); paintStart(); } } catch (e) {}
 };
@@ -3969,7 +4006,7 @@ function frame(t) {
 }
 const $ = id => document.getElementById(id);
 function fitBtns() { document.querySelectorAll('.ov:not([hidden]) .row .cta').forEach(b => { b.style.fontSize = ''; let f = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && f > 10 && n++ < 12) { f -= 1; b.style.fontSize = f + 'px'; } }); }
-function show(id) { if (id === 'title') { paintLevels(); paintDaily(); paintStart(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); requestAnimationFrame(fitBtns); }
+function show(id) { if (id === 'title') { paintLevels(); paintDaily(); paintStart(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack', 'newboard'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); requestAnimationFrame(fitBtns); }
 // every menu card shrinks to fit the screen, so nothing ever needs scrolling (short phones, in-app browsers, split screen)
 function fitCards() {
   requestAnimationFrame(() => document.querySelectorAll('.ov:not([hidden]) .card').forEach(c => {
@@ -4046,7 +4083,7 @@ function showWin() {
   if (level === 5) { $('btnNext').textContent = 'LEVEL 5 ▶'; $('btnNext').className = 'cta'; nextScreen = 'how6'; }
   if (level === 6) { try { localStorage.setItem('sk8-l6done', '1'); } catch (e) {} $('wTitle').innerHTML = 'SPACE<br>SHREDDED!'; $('wHero').src = ASSET_SRC.win6 || ASSET_SRC.win; $('wStomps').previousElementSibling.textContent = 'BONKS'; if (canRemind() && !remindOn()) { $('btnNext').textContent = '🔔 TELL ME'; $('btnNext').className = 'cta'; nextScreen = 'remind'; } }
   if (level === 5) { try { localStorage.setItem('sk8-l5done', '1'); } catch (e) {} $('wTitle').innerHTML = 'HEAVEN<br>SHREDDED!'; $('wHero').src = ASSET_SRC.win5 || ASSET_SRC.win; $('wStomps').previousElementSibling.textContent = 'POOFS'; }
-  show('win');
+  show('win'); celebrateBoards();
 }
 let stompsSaved = false;
 function saveStomps() { if (stompsSaved) return; stompsSaved = true; if (stats.kids) lsSet('sk8-stomps-' + level, stompsIn(level) + stats.kids); newUnlocks(); }
@@ -4105,6 +4142,33 @@ function paintLocker() {
   }
   lsSet(seenKey, [...SKINS.boards, ...SKINS.outfits].filter(x => x.unlock && skinOpen(x)).map(x => x.id + (x.torso ? '-o' : '-b')).join(','));
 }
+
+// ---- 2.0: "NEW BOARD!" card. After a win that unlocked a board (or boards), it pops up over the win card;
+// RIDE WITH IT equips the board, LATER goes back to the win card. Each board is celebrated once.
+let nbQueue = [], nbTimer = null;
+function celebrateBoards() {
+  const fresh = newUnlocks().filter(k => k.endsWith('-b')).map(k => k.slice(0, -2));
+  if (!fresh.length) return;
+  nbQueue = fresh; clearTimeout(nbTimer);
+  nbTimer = setTimeout(() => { if (!$('win').hidden) showNewBoard(); }, 2200);   // the win card (and NEW BEST!) stays up for 2 s first
+}
+function showNewBoard() {
+  const id = nbQueue.shift(), it = SKINS.boards.find(x => x.id === id); if (!it) { nbNext(); return; }
+  $('nbImg').src = ASSET_SRC[it.art] || iconFor('board', it); $('nbName').textContent = it.name;
+  $('nbWhy').textContent = 'For ' + it.unlock.text.replace(/^Finish/, 'finishing');
+  $('btnNbRide').dataset.b = id;
+  const img = $('nbImg'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
+  const seen = lsGet(seenKey, '').split(',').filter(Boolean); if (!seen.includes(id + '-b')) { seen.push(id + '-b'); lsSet(seenKey, seen.join(',')); } newUnlocks();
+  const conf = $('nbConf'); conf.innerHTML = '';
+  const cols = ['#7ff0cf', '#ff6fa8', '#ffd64d', '#b9b2ff', '#ff8a2a', '#ffffff'];
+  for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.style.left = Math.random() * 100 + '%'; c.style.background = cols[i % cols.length]; c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's'; c.style.animationDelay = (Math.random() * 0.6) + 's'; conf.appendChild(c); }
+  show('newboard');
+  try { SFX.unlock(); } catch (e) {}
+  track('board_unlocked', { board: id });
+}
+function nbNext() { if (nbQueue.length) showNewBoard(); else show('win'); }
+$('btnNbRide').addEventListener('click', () => { const it = SKINS.boards.find(x => x.id === $('btnNbRide').dataset.b); if (it) { BOARD = it; lsSet('sk8-board', it.id); track('board_equip', { board: it.id, source: 'new_board_card' }); } nbNext(); });
+$('btnNbLater').addEventListener('click', nbNext);
 const WORLDS = [
   { n: 1, name: 'STREET',   key: BEST_KEY,      open: () => true,                 pic: 'bests_street' },
   { n: 2, name: 'DOWNTOWN', key: 'sk8-best-l2b', open: () => flagOn('sk8-l2'),     pic: 'bests_downtown' },
