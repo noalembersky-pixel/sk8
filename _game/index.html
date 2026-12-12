@@ -344,6 +344,13 @@ h1 span { color: var(--pink); }
 .links a, .links button { color: var(--mint); background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; text-decoration: none; border-bottom: 1px solid currentColor; }
 #credits .how { grid-template-columns: auto 1fr; }
 
+
+/* 2.0: one-time "What's new" card for players who had an earlier version */
+#whatsnew .card { align-items: center; text-align: center; gap: 8px; background: rgba(30,26,38,0.92); border: 3px solid var(--ink); border-radius: 22px; padding: 14px 28px 18px; box-shadow: 0 8px 0 rgba(0,0,0,0.4); }
+#whatsnew h1 { font-size: 46px; }
+.wnlist { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; gap: 7px; text-align: left; font: 700 14px/1.25 var(--ui); color: #e8e3f4; }
+.wnlist b { color: var(--sun); letter-spacing: 0.04em; margin-right: 6px; }
+@media (max-height: 400px) { #whatsnew h1 { font-size: 38px; } .wnlist { font-size: 13px; gap: 5px; } }
 /* 2.0: "NEW BOARD!" card after a win that unlocked a board */
 #newboard { background: radial-gradient(ellipse at 50% 45%, rgba(255,214,77,0.30), transparent 60%), rgba(20,14,30,0.86); overflow: hidden; }
 #newboard .card { align-items: center; text-align: center; gap: 6px; background: rgba(30,26,38,0.88); border: 3px solid var(--ink); border-radius: 22px; padding: 14px 30px 18px; box-shadow: 0 8px 0 rgba(0,0,0,0.4); position: relative; z-index: 1; }
@@ -567,6 +574,21 @@ h1 span { color: var(--pink); }
   </section>
 
 
+
+  <section class="ov" id="whatsnew" hidden>
+    <div class="card">
+      <div class="lvl">VERSION 2.0</div>
+      <h1>WHAT'S <span>NEW</span></h1>
+      <ul class="wnlist" id="wnList">
+        <li data-pack><b>☁️ HEAVEN & SPACE</b> two new worlds to ride</li>
+        <li><b>📅 DAILY CHALLENGE</b> a new one every day. Keep your 🔥 streak going</li>
+        <li><b>🛹 GEAR</b> earn new boards as you ride</li>
+        <li><b>🏆 MY BESTS</b> all your top scores in one place</li>
+        <li><b>🔔 REMIND ME</b> a nudge when it's time to ride again</li>
+      </ul>
+      <div class="row"><button class="cta" id="btnWnGo" type="button">LET'S RIDE</button></div>
+    </div>
+  </section>
   <section class="ov" id="newboard" hidden>
     <div class="nbconf" id="nbConf" aria-hidden="true"></div>
     <div class="card">
@@ -4009,7 +4031,7 @@ function frame(t) {
 }
 const $ = id => document.getElementById(id);
 function fitBtns() { document.querySelectorAll('.ov:not([hidden]) .row .cta').forEach(b => { b.style.fontSize = ''; let f = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && f > 10 && n++ < 12) { f -= 1; b.style.fontSize = f + 'px'; } }); }
-function show(id) { if (id === 'title') { paintLevels(); paintDaily(); paintStart(); } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack', 'newboard'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); requestAnimationFrame(fitBtns); }
+function show(id) { if (id === 'title') { paintLevels(); paintDaily(); paintStart(); if (whatsNewDue()) id = 'whatsnew'; } ['title', 'over', 'pause', 'win', 'how2', 'how3', 'how4', 'how5', 'how6', 'locker', 'bests', 'cut', 'credits', 'pack', 'newboard', 'whatsnew'].forEach(s => { if ($(s)) $(s).hidden = s !== id; }); $('controls').hidden = id !== null; $('btnPause').hidden = id !== null; fitCards(); requestAnimationFrame(fitBtns); }
 // every menu card shrinks to fit the screen, so nothing ever needs scrolling (short phones, in-app browsers, split screen)
 function fitCards() {
   requestAnimationFrame(() => document.querySelectorAll('.ov:not([hidden]) .card').forEach(c => {
@@ -4146,6 +4168,19 @@ function paintLocker() {
   lsSet(seenKey, [...SKINS.boards, ...SKINS.outfits].filter(x => x.unlock && skinOpen(x)).map(x => x.id + (x.torso ? '-o' : '-b')).join(','));
 }
 
+
+// ---- 2.0: "What's new" card, once, for players who played an earlier version (new players never see it)
+function whatsNewDue() {
+  try {
+    if (localStorage.getItem('sk8-wn20')) return false;
+    localStorage.setItem('sk8-wn20', '1');
+    if (!(getBest() > 0 || flag('sk8-l2'))) return false;
+    if (PAY === 'soon') document.querySelectorAll('#wnList [data-pack]').forEach(li => li.hidden = true);
+    track('whats_new_view', {});
+    return true;
+  } catch (e) { return false; }
+}
+$('btnWnGo').addEventListener('click', () => { initAudio(); show('title'); });
 // ---- 2.0: "NEW BOARD!" card. After a win that unlocked a board (or boards), it pops up over the win card;
 // RIDE WITH IT equips the board, LATER goes back to the win card. Each board is celebrated once.
 let nbQueue = [], nbTimer = null;
